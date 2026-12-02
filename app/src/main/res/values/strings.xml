@@ -1,5 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App and module -->
     <string name="app_name">StatusBar Hider</string>
-    <string name="xposed_desc">Sembunyikan status bar per-aplikasi untuk mengurangi burn-in</string>
+    <string name="module_description">Hides the status bar in the apps you choose. Helps prevent screen burn-in.</string>
+
+    <!-- Module status -->
+    <string name="status_inactive">The module is not active. Turn it on in Vector, then select the apps in its scope.</string>
+    <string name="status_unreadable">The module is active, but the hooks cannot read your settings.</string>
+    <string name="status_active">The module is active. Force stop an app after you change its settings.</string>
+
+    <!-- Main screen -->
+    <string name="menu_more">More options</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_export">Export backup</string>
+    <string name="menu_import">Import backup</string>
+    <string name="search_hint">Search apps</string>
+    <string name="show_all">Show all packages, including apps without a launcher icon</string>
+    <string name="filter_all">All</string>
+    <string name="filter_selected">Selected</string>
+    <string name="filter_user">User Apps</string>
+    <string name="filter_system">System Apps</string>
+    <string name="select_all">Select All</string>
+    <string name="deselect_all">Deselect All</string>
+    <string name="count_format">%1$d shown · %2$d selected</string>
+    <string name="hint_longpress">Tip: long-press an app to change its notch options.</string>
+    <string name="tag_system">System</string>
+    <string name="tag_custom">Custom notch</string>
+
+    <!-- Confirm select all -->
+    <string name="confirm_select_all_title">Select all shown apps?</string>
+    <string name="confirm_select_all_message">This will select %1$d apps. Selecting system apps can cause problems.</string>
+    <string name="select">Select</string>
+
+    <!-- Common buttons -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="reset">Reset</string>
+    <string name="continue_action">Continue</string>
+
+    <!-- Per-app notch options -->
+    <string name="ov_cutout_label">Extend into the notch area</string>
+    <string name="ov_padding_label">Keep padding below the notch</string>
+    <string name="ov_follow">Use global setting</string>
+    <string name="ov_on">Always on</string>
+    <string name="ov_off">Always off</string>
+    <string name="ov_note">Turn these off for an app if its layout looks wrong when the status bar is hidden.</string>
+
+    <!-- Settings dialog -->
+    <string name="settings_title">Settings</string>
+    <string name="setting_force_cutout">Extend content into the notch area</string>
+    <string name="setting_keep_padding">Keep padding below the notch</string>
+    <string name="setting_watchdog">Auto-hide timer (Android 11 and up)</string>
+    <string name="setting_delay_label">Auto-hide delay: %1$.1f s</string>
+    <string name="setting_delay_note">How long the status bar stays visible after you swipe down. The System Framework must be in the module scope.</string>
+
+    <!-- Backup -->
+    <string name="import_confirm_title">Import backup?</string>
+    <string name="import_confirm_message">This replaces your selected apps and settings.</string>
+    <string name="backup_exported">Backup saved.</string>
+    <string name="backup_export_failed">Could not save the backup.</string>
+    <string name="backup_imported">Imported %1$d apps.</string>
+    <string name="backup_import_failed">Could not read this backup file.</string>
+    <string name="err_no_file_picker">No file picker was found on this device.</string>
 </resources>

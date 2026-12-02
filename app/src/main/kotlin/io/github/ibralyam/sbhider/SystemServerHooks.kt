@@ -3,89 +3,109 @@ package io.github.ibralyam.sbhider
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
-import de.robv.android.xposed.XSharedPreferences
-import de.robv.android.xposed.XposedBridge
-import de.robv.android.xposed.XposedHelpers
-import de.robv.android.xposed.callbacks.XC_LoadPackage
 import java.lang.reflect.Method
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Watchdog auto-hide untuk status bar transient, dipasang di system_server (scope "android").
+ * L6. Auto-hide watchdog for the transient status bar, installed in system_server.
  *
- * Timer bawaan AOSP (SystemUI AutoHideController, sekitar 3 detik) bisa diubah OEM. Di sini
- * setiap kali InsetsPolicy menampilkan bar transient untuk app target, kita jadwalkan
- * penyembunyian paksa tepat setelah KEY_AUTOHIDE_MS (default 3000 ms).
- *
- * Semua akses internal memakai refleksi dan gagal-aman: bila nama method/field tidak ada di ROM,
- * lapisan ini mati sendiri dan lapisan app-process tetap bekerja.
+ * Whenever InsetsPolicy shows a transient bar for a target app, a hide is scheduled after the
+ * configured delay (default 3000 ms). This does not depend on the SystemUI timer, which OEMs
+ * may change. Requires Android 11+ (InsetsPolicy does not exist before). Every internal member
+ * is read through reflection with fallback names. If something is missing, this layer turns
+ * itself off and logs the reason. The app-process layers keep working.
  */
 internal object SystemServerHooks {
 
-    /** Urutan kandidat nama method penyembunyi transient (berbeda antar versi/ROM). */
+    private const val API_R = 30
+
     private val hideMethodNames = arrayOf("hideTransient", "abortTransient")
+    private val installed = AtomicBoolean(false)
+    private val pending = AtomicReference<Runnable?>(null)
 
     private val worker: Handler by lazy {
-        val thread = HandlerThread("sbhider-autohide").also { it.start() }
+        val thread = HandlerThread("sbhider-autohide")
+        thread.start()
         Handler(thread.looper)
     }
-    private val pending = AtomicReference<Runnable?>(null)
-    private val prefs by lazy { XSharedPreferences(Prefs.MODULE_PKG, Prefs.FILE) }
 
-    fun install(lpparam: XC_LoadPackage.LoadPackageParam) {
-        val cls = XposedHelpers.findClassIfExists("com.android.server.wm.InsetsPolicy", lpparam.classLoader)
-        if (cls == null) {
-            SbLog.i("system: InsetsPolicy tidak ada, watchdog mati")
+    fun install(engine: Engine, loader: ClassLoader) {
+        val sdk = Build.VERSION.SDK_INT
+        if (sdk < API_R) {
+            SbLog.i("system: api=$sdk has no InsetsPolicy, watchdog off (the OS handles auto-hide)")
             return
         }
-        val hide = findHideMethod(cls)
+        if (!installed.compareAndSet(false, true)) return
+
+        val policy = Reflect.classOrNull(loader, "com.android.server.wm.InsetsPolicy")
+        if (policy == null) {
+            SbLog.i("system: InsetsPolicy not found (api=$sdk), watchdog off")
+            return
+        }
+        val hide = findHideMethod(policy)
         if (hide == null) {
-            SbLog.i("system: method hide transient tidak ditemukan (sdk=${Build.VERSION.SDK_INT}), watchdog mati")
+            SbLog.i("system: no hide-transient method (api=$sdk), watchdog off")
             return
         }
-        val hooks = XposedBridge.hookAllMethods(
-            cls, "showTransient",
-            after("InsetsPolicy.showTransient") { p -> onTransientShown(p.thisObject, hide) },
+        val count = engine.hookAll(
+            policy,
+            "showTransient",
+            after("InsetsPolicy.showTransient") { call ->
+                val instance = call.thisObject ?: return@after
+                onTransientShown(engine, instance, hide)
+            },
         )
-        SbLog.i("system: sdk=${Build.VERSION.SDK_INT} hide=${hide.name} showTransient=${hooks.size}")
+        SbLog.i("system: api=$sdk engine=${engine.name} hide=${hide.name} showTransient=$count")
     }
 
-    private fun findHideMethod(cls: Class<*>): Method? {
-        for (name in hideMethodNames) {
-            val m = cls.declaredMethods.firstOrNull { it.name == name && it.parameterCount == 0 }
-            if (m != null) {
-                m.isAccessible = true
-                return m
-            }
+    private fun findHideMethod(policy: Class<*>): Method? {
+        val exact = Reflect.findNoArgMethod(policy, *hideMethodNames)
+        if (exact != null) return exact
+        val fuzzy = policy.declaredMethods.firstOrNull {
+            it.parameterCount == 0 &&
+                (it.name.startsWith("hideTransient") || it.name.startsWith("abortTransient"))
         }
-        return null
+        fuzzy?.isAccessible = true
+        return fuzzy
     }
 
-    /** Dipanggil di dalam lock WM (showTransient dieksekusi di bawah mGlobalLock). */
-    private fun onTransientShown(policy: Any, hide: Method) {
-        prefs.reload()
-        if (!prefs.getBoolean(Prefs.KEY_SYSTEM_WATCHDOG, true)) return
-        val targets = prefs.getStringSet(Prefs.KEY_TARGETS, null)?.toSet() ?: return
+    @Volatile
+    private var cachedConfig: Config = Config.EMPTY
+
+    @Volatile
+    private var cachedAt = 0L
+
+    /** Reads the settings file at most every 2 seconds. Keeps file I/O short inside the WM lock. */
+    private fun config(engine: Engine): Config {
+        val now = System.currentTimeMillis()
+        if (now - cachedAt > 2000L) {
+            cachedConfig = engine.loadConfig()
+            cachedAt = now
+        }
+        return cachedConfig
+    }
+
+    /** Runs inside the window manager lock (showTransient is called under mGlobalLock). */
+    private fun onTransientShown(engine: Engine, policy: Any, hide: Method) {
+        val config = config(engine)
+        if (!config.systemWatchdog) return
         val pkg = focusedPackage(policy) ?: return
-        if (pkg !in targets) return
+        if (pkg !in config.targets) return
         val lock = lockOf(policy) ?: return
-        val delay = try {
-            prefs.getLong(Prefs.KEY_AUTOHIDE_MS, Prefs.DEFAULT_AUTOHIDE_MS)
-        } catch (_: Throwable) {
-            Prefs.DEFAULT_AUTOHIDE_MS
-        }.coerceIn(1000L, 10000L)
 
-        val task = Runnable { fire(policy, hide, lock, targets) }
+        val task = Runnable { fire(engine, policy, hide, lock) }
         pending.getAndSet(task)?.let { worker.removeCallbacks(it) }
-        worker.postDelayed(task, delay)
+        worker.postDelayed(task, config.autohideMs)
     }
 
-    private fun fire(policy: Any, hide: Method, lock: Any, targets: Set<String>) {
+    private fun fire(engine: Engine, policy: Any, hide: Method, lock: Any) {
         try {
+            val targets = config(engine).targets
             synchronized(lock) {
                 if (!isTransientShowing(policy)) return
-                val pkg = focusedPackage(policy)
-                if (pkg == null || pkg !in targets) return
+                val pkg = focusedPackage(policy) ?: return
+                if (pkg !in targets) return
                 hide.invoke(policy)
             }
         } catch (t: Throwable) {
@@ -93,33 +113,27 @@ internal object SystemServerHooks {
         }
     }
 
-    private fun lockOf(policy: Any): Any? = try {
-        val dc = XposedHelpers.getObjectField(policy, "mDisplayContent")
-        val wms = XposedHelpers.getObjectField(dc, "mWmService")
-        XposedHelpers.getObjectField(wms, "mGlobalLock")
-    } catch (t: Throwable) {
-        SbLog.e("system.lock", t)
-        null
+    private fun displayContent(policy: Any): Any? = Reflect.getField(policy, "mDisplayContent")
+
+    private fun lockOf(policy: Any): Any? {
+        val dc = displayContent(policy) ?: return null
+        val service = Reflect.getField(dc, "mWmService", "mService") ?: return null
+        return Reflect.getField(service, "mGlobalLock")
     }
 
     private fun focusedPackage(policy: Any): String? {
-        return try {
-            val dc = XposedHelpers.getObjectField(policy, "mDisplayContent")
-            val ws = XposedHelpers.getObjectField(dc, "mCurrentFocus") ?: return null
-            XposedHelpers.callMethod(ws, "getOwningPackage") as? String
-        } catch (t: Throwable) {
-            SbLog.e("system.focus", t)
-            null
-        }
+        val dc = displayContent(policy) ?: return null
+        val focus = Reflect.getField(dc, "mCurrentFocus") ?: return null
+        return Reflect.callNoArg(focus, "getOwningPackage") as? String
     }
 
-    /** mShowingTransientTypes bisa Int (bitmask) atau android.util.IntArray tergantung versi. */
+    /** mShowingTransientTypes is an Int bitmask or an android.util.IntArray depending on version. */
     private fun isTransientShowing(policy: Any): Boolean {
         return try {
-            when (val v = XposedHelpers.getObjectField(policy, "mShowingTransientTypes")) {
+            when (val value = Reflect.getField(policy, "mShowingTransientTypes")) {
                 null -> true
-                is Int -> v != 0
-                else -> (XposedHelpers.callMethod(v, "size") as Int) > 0
+                is Int -> value != 0
+                else -> (Reflect.callNoArg(value, "size") as? Int ?: 1) > 0
             }
         } catch (_: Throwable) {
             true

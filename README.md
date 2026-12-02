@@ -1,68 +1,162 @@
-# StatusBar Hider (Vector / LSPosed module)
+# StatusBar Hider (Vector / LSPosed module) v2.0.0
 
-Hides the status bar per app to help reduce burn-in. The status bar only shows for a moment when you swipe from the top edge, then hides again after 3 seconds.
+StatusBar Hider hides the status bar in the apps you choose. This helps prevent screen burn-in on OLED screens.
+When you open a selected app, the status bar is hidden right away. Swipe down from the top edge and it shows for a
+short time, then hides again after 3 seconds (you can change the delay).
 
-Supports **Android 12–16** based on my tests.
+**Status: not tested on a device yet.** The code was written against the AOSP source and the public API docs,
+and every hook is fail-safe. Check the Vector log for lines that start with `[SBHider]`.
 
-Status: **I'm only testing this on an AOSP and ONEUI ROM.** All internal AOSP class and method names below come from what I know about AOSP source code and use a fail-safe setup.
-Check Vector logs to verify (look for the `[SBHider]` tag).
+## What is new in 2.0.0
 
-## How to use
+- US English only. All UI text is in `values/strings.xml`.
+- Select All / Deselect All. They only apply to the apps that are shown with the current search, chip, and filter.
+- Quick filter chips: All, Selected, User Apps, System Apps.
+- Adjustable auto-hide delay (1.0 to 10.0 seconds, default 3.0) for the system watchdog.
+- Two entry points in one APK: legacy Xposed API 82 and modern libxposed API (101 and up).
+- Per-app notch options: you can turn off "extend into the notch area" and "keep padding below the notch"
+  for one app without changing the global setting. Long-press an app to open them.
+- Export and import of your selected apps and settings as a JSON file (Storage Access Framework).
+- Android 8.1 (API 27) to Android 17 (API 37).
+- Version code 2, version name 2.0.0.
 
-1. Open this folder in Android Studio (or run the gradle wrapper, then `./gradlew assembleRelease`).
-2. Install the APK. Open Vector and turn on the **StatusBar Hider** module.
-3. Scope: check **System Framework** (for the watchdog) and **each target app**. In Vector, **Select All** apps is recommended so you do not have to keep switching between the StatusBar Hider app and Vector just to hook new apps.
-4. Open **StatusBar Hider** and check the apps where you want to hide the status bar.
-5. Force stop the target app. App choices are read when the app process starts.
+## Supported systems
 
-Repo note: Xposed API 82 comes from `https://api.xposed.info/`. If download fails, put `XposedBridge-api-82.jar` in `app/libs/` and change the dependency to `compileOnly(files("libs/XposedBridge-api-82.jar"))`.
-
-## Preview
-
-<!-- Drag and drop screenshots here, or paste the uploaded image links below -->
-<img width="280" alt="photo_6339085706008924909_w" src="https://github.com/user-attachments/assets/e231fb40-edc0-4349-8ed7-5ee2bfce3329" />
-<img width="280" alt="Status bar hidden in app" src="https://github.com/user-attachments/assets/41169ca4-66f1-4735-88f6-7902fc446597" />
-
-
-
-## Multi-layer design
-
-| Layer | Hook point | What it does |
+| Android | API | What runs |
 |---|---|---|
-| L1 app | `ViewRootImpl.setLayoutParams` | Forces `FLAG_FULLSCREEN` and `layoutInDisplayCutoutMode = ALWAYS` on the main window. Paths like `Window.setFlags`, `setAttributes`, and `updateViewLayout` go through here, so per-screen flag resets do not stick. |
-| L2 app | `InsetsController.show` | Removes the `statusBars()` bit from app show calls (TikTok, Instagram, browsers). Nav bar and IME bits still go through. |
-| L2 app | `InsetsController.setSystemBarsBehavior` | Forces `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` so bars shown by a swipe act as transient bars. |
-| L3 app | `Activity.onPostCreate/onResume/onWindowFocusChanged` | Calls `hide(statusBars())` early and re-applies it. Helps stop status bar flicker when opening an app. |
-| L4 app | `View.setSystemUiVisibility` | Handles old `SYSTEM_UI_FLAG_*` calls (WebView, older apps). |
-| L5 app | `WindowInsets.getInsets` | Fills the top inset with notch `safeInsetTop` when the status bar is hidden. |
-| L6 system_server | `InsetsPolicy.showTransient` | Watchdog: hides transient bars after `autohide_ms` (default 3000 ms) from pull-down, only if the focused app is in your target list. |
+| 8.1 to 10 | 27 to 29 | L1 (fullscreen flag and cutout mode on API 28+), L3 (legacy flags), L4. No Android 11+ class is loaded. |
+| 11 to 17 | 30 to 37 | All layers, including the insets hooks (L2, L5) and the system watchdog (L6). |
 
-### Why it holds up across different ROMs
+On Android 8.1 to 10 the OS controls how long the status bar stays visible after a swipe. The delay setting
+does not apply there, and the cutout padding layer (L5) is off.
 
-- L1 and L2 use common framework classes (`ViewRootImpl`, `InsetsController`) inside the app process. OEMs rarely change these paths, since Samsung, Xiaomi, OPPO, and Vivo mostly change SystemUI and policy inside system_server.
-- `hookAllMethods` covers signature differences across versions (for example `show(int, boolean)` on API 31–32 and `show(int, boolean, ImeTracker.Token)` on API 33+).
-- Real swipes from the top edge are caught and handled by `InsetsPolicy` in system_server. Based on AOSP source code, that path does not call `InsetsController.show` on the app side, so it should not get blocked. This still needs a real device check.
-- Mandatory edge-to-edge on Android 15/16 is not an issue because this module uses insets APIs instead of opting out of edge-to-edge.
-- If one layer fails, other layers can still work. Per-layer results are logged, for example: `[SBHider] com.zhiliaoapp.musically sdk=35: +layoutParams +insetsShow +behavior +lifecycle`.
+Works on AOSP-based ROMs (LineageOS, Pixel, crDroid) and on OEM ROMs (One UI, HyperOS, ColorOS, Funtouch OS).
+It needs root with a Vector / LSPosed setup (for example Zygisk Next).
 
-### Notes by Android version
+## Layers
 
-- API 31–32: `InsetsPolicy.mShowingTransientTypes` may be an `IntArray`. Read via reflection, supporting both `int` and `IntArray`.
-- API 33–34: `show` adds an `ImeTracker.Token` parameter. Already handled.
-- API 35–36: edge-to-edge is forced for apps targeting SDK 35+. Top notch spacing is handled by L1 and L5.
-- API 37: not a priority yet and not reviewed.
+| Layer | Where | Hook | What it does |
+|---|---|---|---|
+| L1 | App | `ViewRootImpl.setLayoutParams` | Forces `FLAG_FULLSCREEN` on the main window. Forces the display cutout mode (`ALWAYS` on API 30+, `SHORT_EDGES` on API 28 and 29) so there is no black bar at the notch. |
+| L2 | App (API 30+) | `InsetsController.show`, `setSystemBarsBehavior` | Removes the status bar bit from app `show()` requests. Keeps system bars transient. |
+| L3 | App | `Activity.onPostCreate`, `onResume`, `onWindowFocusChanged` | Hides the status bar at start and again on resume and focus. |
+| L4 | App | `View.setSystemUiVisibility` | Adds the legacy fullscreen and sticky immersive flags. |
+| L5 | App (API 30+) | `WindowInsets.getInsets` | While the status bar is hidden, reports the notch height as the top inset so apps keep their top buttons below the camera hole. |
+| L6 | system_server (API 30+) | `InsetsPolicy.showTransient` | Hides the transient status bar after your chosen delay, only when the focused app is a selected app. |
 
-## Edge cases
+Every layer is installed on its own. If one fails (for example an OEM renamed a method), the others keep working.
+The log line shows the result, for example:
+`[SBHider] com.example.app api=36 engine=legacy cutout=true padding=true: +layoutParams +insetsShow +behavior +lifecycle +legacyFlags +cutoutPadding`
+A `+` means the layer is on. A `-` means it failed.
 
-- **3-second timer accuracy:** SystemUI often hides bars on its own in about 3 seconds. L6 reschedules on every `showTransient` call and uses its own `HandlerThread`, not the main system_server thread. Hiding runs inside `mGlobalLock`. It looks for `hideTransient` first, then `abortTransient`. If neither exists, L6 turns itself off and logs it.
-- **Notch / cutout:** L1 forces `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` to avoid black bars.
-- **Top padding:** L5 only replaces a `0` from `getInsets(statusBars())` with `DisplayCutout.safeInsetTop`. Phones with no notch stay as-is.
-- **Anti-reset:** L1 re-applies flags on window attribute changes, L2 blocks `show(statusBars())`, and L3 re-applies on resume and focus.
+### Android 17 and future versions
+
+Nothing in the hook code is compiled against Android 17 internals. Classes are found by name at run time,
+fields are read through reflection with fallback names, and any missing member turns off only that layer. The
+system watchdog logs why it is off, for example `system: no hide-transient method (api=37), watchdog off`.
+
+## Two entry points
+
+| API | Entry | Files |
+|---|---|---|
+| Legacy (82) | `HookEntry` | `assets/xposed_init`, manifest meta-data |
+| Modern libxposed (101 and up) | `ModernModule` | `META-INF/xposed/java_init.list`, `module.prop`, `scope.list` |
+
+Both entry points use the same feature code through the `Engine` interface. `LegacyEngine` uses `XposedBridge`.
+`ModernEngine` uses `XposedModule.hook(...).intercept(...)`. The modern entry is compiled against libxposed API
+102.0.0 and declares `minApiVersion=101` and `targetApiVersion=102`.
+
+**Settings in modern mode.** The manager screen writes a world-readable preferences file. In modern mode the hooks
+first try the framework remote preferences. If those are empty they fall back to that same file through
+`XSharedPreferences`. Writing remote preferences from the manager screen is not built yet. If the settings do not
+reach the hooks on a modern-only framework, build a legacy-only APK (see below).
+
+**Legacy-only build.** If a framework loads the modern entry and the module does nothing, build without it:
+
+```
+gh workflow run build.yml -f modern_entry=false
+```
+
+or locally: `gradle :app:assembleDebug -PmodernEntry=false`.
+
+## Build
+
+GitHub Actions builds the APK on every push to `main` (workflow `build`). It uses JDK 17, Android Gradle Plugin
+9.5.0, Gradle 9.6.0, `compileSdk` 37, and `minSdk` 27. The artifact is named `StatusBarHider-debug`.
+
+Locally:
+
+```
+gradle :app:assembleDebug
+```
+
+The legacy Xposed API 82 comes from `https://api.xposed.info/`. If that host is not reachable, put
+`XposedBridge-api-82.jar` in `app/libs/` and replace the dependency with `compileOnly(files("libs/XposedBridge-api-82.jar"))`.
+
+## Install and set up
+
+1. Install the APK.
+2. In Vector, turn on **StatusBar Hider**.
+3. In the module scope, select **System Framework** and every app you want to hide the status bar in.
+   The module itself should be in scope too, so the manager screen can show that the module is active.
+4. Reboot once.
+5. Open the manager screen and select the apps.
+6. Force stop each selected app. Settings are read when an app process starts.
+
+The manager screen lists user apps and system apps. Turn on "Show all packages" to also list packages without a
+launcher icon. Use the chips to narrow the list.
+
+## Manager screen
+
+- **Chips:** All, Selected, User Apps, System Apps.
+- **Select All / Deselect All:** only the apps that are shown. A confirmation appears when more than 20 apps would be selected.
+- **Long-press an app:** notch options for that app (use global setting, always on, always off).
+- **Menu (three dots):** Settings, Export backup, Import backup.
+- **Settings:** extend into the notch area, keep padding below the notch, auto-hide watchdog on or off, auto-hide delay.
+
+## Backup file
+
+Export saves a JSON file with the selected apps, the global settings, and the per-app overrides. Import asks for
+confirmation, then replaces your current selection and settings. Example:
+
+```json
+{
+  "format": "sbhider-backup",
+  "version": 1,
+  "settings": {
+    "force_cutout": true,
+    "keep_cutout_padding": true,
+    "system_watchdog": true,
+    "autohide_ms": 3000
+  },
+  "targets": ["com.android.chrome", "com.zhiliaoapp.musically"],
+  "overrides": {
+    "com.example.app": { "cutout": 2, "padding": 0 }
+  }
+}
+```
+
+Override values: 0 = use global setting, 1 = always on, 2 = always off.
+
+## Test with logcat
+
+```
+su -c "logcat -c"
+su -c "am force-stop com.zhiliaoapp.musically"
+su -c "monkey -p com.zhiliaoapp.musically -c android.intent.category.LAUNCHER 1"
+sleep 4
+su -c "logcat -d" | grep SBHider
+```
+
+Expect one app line with `+` marks and one `system:` line after boot. Then check the behavior by eye:
+the status bar is hidden when the app opens, a swipe from the top shows it, and it hides again after your delay.
 
 ## Known limits
 
-- **Modern libxposed (API 100)** entry point is not included yet. Vector runs legacy API 82 modules natively, so one `assets/xposed_init` entry is enough. I skipped the modern entry because I could not verify its API signatures without the library.
-- The system_server hook (L6) relies on internal names like `InsetsPolicy`, `mDisplayContent`, `mCurrentFocus`, and `mGlobalLock`. Check logs after reboot.
-- Forcing `FLAG_FULLSCREEN` on older non-edge-to-edge apps makes content use the status bar area too.
-- App selection is read when the process starts. Changes need a force stop.
-- `MODE_WORLD_READABLE` only works when the module is active in Vector. Otherwise, the Manager UI shows a warning.
+- Not tested on a device. Expect to adjust names that an OEM changed.
+- Remote preferences are not written by the manager screen (see "Settings in modern mode").
+- The watchdog depends on internal names in `InsetsPolicy` (`mDisplayContent`, `mCurrentFocus`, `mGlobalLock`).
+  It turns itself off if they are missing.
+- Forcing fullscreen on an old app that does not use edge-to-edge makes its content use the status bar area.
+- Setting changes need a force stop of the app. Scope changes in Vector usually need a reboot.
+- `MODE_WORLD_READABLE` only works while the module is active in Vector. The manager screen shows a warning if not.

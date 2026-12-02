@@ -1,38 +1,44 @@
 package io.github.ibralyam.sbhider
 
 import android.app.Activity
-import android.graphics.Insets
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
-import de.robv.android.xposed.XSharedPreferences
-import de.robv.android.xposed.XposedBridge
-import de.robv.android.xposed.XposedHelpers
-import de.robv.android.xposed.callbacks.XC_LoadPackage
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Hook di proses aplikasi target (Android 12 / API 31 sampai 16 / API 36).
+ * Hooks installed in each target app process (Android 8.1 / API 27 up to Android 17 / API 37).
  *
- * Setiap lapisan dipasang terpisah. Kegagalan satu lapisan (mis. method disembunyikan OEM)
- * tidak membatalkan lapisan lain, dan hasilnya dicatat di log Vector.
+ * Everything that needs Android 11+ classes lives in [InsetsHooks] and is only touched after an
+ * SDK_INT check, so older devices never load those classes. Each layer is installed on its own:
+ * one failure (for example a method renamed by an OEM) never disables the other layers.
  */
 internal object AppProcessHooks {
 
-    private val STATUS = WindowInsets.Type.statusBars()
-    private const val BEHAVIOR_TRANSIENT = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-    private const val CUTOUT_ALWAYS = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-    private const val FLAG_FULLSCREEN = WindowManager.LayoutParams.FLAG_FULLSCREEN
+    private const val API_P = 28
+    private const val API_R = 30
+
     private const val TYPE_BASE_APPLICATION = WindowManager.LayoutParams.TYPE_BASE_APPLICATION
+    private const val FLAG_FULLSCREEN = WindowManager.LayoutParams.FLAG_FULLSCREEN
 
-    fun install(lpparam: XC_LoadPackage.LoadPackageParam) {
-        val prefs = XSharedPreferences(Prefs.MODULE_PKG, Prefs.FILE).apply { reload() }
-        val targets = prefs.getStringSet(Prefs.KEY_TARGETS, null) ?: return
-        if (lpparam.packageName !in targets) return
+    // layoutInDisplayCutoutMode values. ALWAYS only exists on API 30+, SHORT_EDGES on API 28+.
+    private const val CUTOUT_SHORT_EDGES = 1
+    private const val CUTOUT_ALWAYS = 3
 
-        val keepCutoutPadding = prefs.getBoolean(Prefs.KEY_KEEP_CUTOUT_PADDING, true)
+    @Suppress("DEPRECATION")
+    private const val UI_FLAGS = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+
+    private val installed = AtomicBoolean(false)
+
+    fun install(engine: Engine, pkg: String) {
+        val config = engine.loadConfig()
+        if (pkg !in config.targets) return
+        if (!installed.compareAndSet(false, true)) return
+
+        val sdk = Build.VERSION.SDK_INT
+        val forceCutout = config.forceCutoutFor(pkg)
+        val keepPadding = config.cutoutPaddingFor(pkg)
         val report = StringBuilder()
 
         fun step(name: String, block: () -> Unit) {
@@ -41,131 +47,110 @@ internal object AppProcessHooks {
                 report.append(" +").append(name)
             } catch (t: Throwable) {
                 report.append(" -").append(name)
-                SbLog.e("$name@${lpparam.packageName}", t)
+                SbLog.e("$name@$pkg", t)
             }
         }
 
-        step("layoutParams") { hookLayoutParams() }
-        step("insetsShow") { hookInsetsControllerShow() }
-        step("behavior") { hookInsetsControllerBehavior() }
-        step("lifecycle") { hookActivityLifecycle() }
-        step("legacyFlags") { hookLegacySystemUiVisibility() }
-        if (keepCutoutPadding) step("cutoutPadding") { hookCutoutPadding() }
+        step("layoutParams") { hookLayoutParams(engine, forceCutout) }
+        if (sdk >= API_R) {
+            step("insetsShow") { InsetsHooks.hookShow(engine) }
+            step("behavior") { InsetsHooks.hookBehavior(engine) }
+        }
+        step("lifecycle") { hookActivityLifecycle(engine) }
+        step("legacyFlags") { hookLegacyFlags(engine) }
+        if (sdk >= API_R && keepPadding) {
+            step("cutoutPadding") { InsetsHooks.hookCutoutPadding(engine) }
+        }
 
-        SbLog.i("${lpparam.packageName} sdk=${Build.VERSION.SDK_INT}:$report")
+        SbLog.i("$pkg api=$sdk engine=${engine.name} cutout=$forceCutout padding=$keepPadding:$report")
     }
 
     /**
-     * Titik tunggal tempat semua perubahan atribut window lewat sebelum dikirim ke system_server
-     * (Window.setFlags/setAttributes -> WindowManager.updateViewLayout -> ViewRootImpl.setLayoutParams).
-     * Memaksa FLAG_FULLSCREEN dan cutout mode ALWAYS di sini mencegah reset flag per halaman
-     * dan mencegah bilah hitam di area notch.
+     * L1. Single point where every window attribute change passes before it reaches system_server
+     * (Window.setFlags, setAttributes, updateViewLayout all end in ViewRootImpl.setLayoutParams).
+     * Forcing FLAG_FULLSCREEN here stops per-page flag resets. Forcing the cutout mode here
+     * prevents a black bar in the notch area.
      */
-    private fun hookLayoutParams() {
-        val vri = XposedHelpers.findClass("android.view.ViewRootImpl", XposedBridge.BOOTCLASSLOADER)
-        val hooks = XposedBridge.hookAllMethods(
-            vri, "setLayoutParams",
-            before("ViewRootImpl.setLayoutParams") { p ->
-                val lp = p.args.getOrNull(0) as? WindowManager.LayoutParams ?: return@before
-                if (lp.type != TYPE_BASE_APPLICATION) return@before
-                lp.flags = lp.flags or FLAG_FULLSCREEN
-                lp.layoutInDisplayCutoutMode = CUTOUT_ALWAYS
+    private fun hookLayoutParams(engine: Engine, forceCutout: Boolean) {
+        val viewRootImpl = Class.forName("android.view.ViewRootImpl")
+        val count = engine.hookAll(
+            viewRootImpl,
+            "setLayoutParams",
+            before("ViewRootImpl.setLayoutParams") { call ->
+                val params = call.args.getOrNull(0) as? WindowManager.LayoutParams ?: return@before
+                if (params.type != TYPE_BASE_APPLICATION) return@before
+                params.flags = params.flags or FLAG_FULLSCREEN
+                if (forceCutout && Build.VERSION.SDK_INT >= API_P) {
+                    params.layoutInDisplayCutoutMode =
+                        if (Build.VERSION.SDK_INT >= API_R) CUTOUT_ALWAYS else CUTOUT_SHORT_EDGES
+                }
             },
         )
-        check(hooks.isNotEmpty()) { "ViewRootImpl.setLayoutParams tidak ditemukan" }
+        check(count > 0) { "ViewRootImpl.setLayoutParams not found" }
     }
 
-    /**
-     * Blokir permintaan app untuk menampilkan status bar (show(statusBars())).
-     * Bit navigationBars/ime tetap diteruskan. Swipe dari bezel atas ditangani system_server
-     * dan tidak memanggil show() dari sisi app, jadi gestur asli tetap berjalan.
-     * Catatan: signature berbeda per versi (API 31-32: show(int, boolean),
-     * API 33+: show(int, boolean, ImeTracker.Token)); hookAllMethods menutup semuanya.
-     */
-    private fun hookInsetsControllerShow() {
-        val ic = XposedHelpers.findClass("android.view.InsetsController", XposedBridge.BOOTCLASSLOADER)
-        val hooks = XposedBridge.hookAllMethods(
-            ic, "show",
-            before("InsetsController.show") { p ->
-                val types = p.args.getOrNull(0) as? Int ?: return@before
-                if (types and STATUS == 0) return@before
-                val rest = types and STATUS.inv()
-                if (rest == 0) p.result = null else p.args[0] = rest
-            },
-        )
-        check(hooks.isNotEmpty()) { "InsetsController.show tidak ditemukan" }
-    }
-
-    /** Paksa behavior transient-by-swipe agar status bar yang ditarik tidak menetap. */
-    private fun hookInsetsControllerBehavior() {
-        val ic = XposedHelpers.findClass("android.view.InsetsController", XposedBridge.BOOTCLASSLOADER)
-        val hooks = XposedBridge.hookAllMethods(
-            ic, "setSystemBarsBehavior",
-            before("InsetsController.setSystemBarsBehavior") { p -> p.args[0] = BEHAVIOR_TRANSIENT },
-        )
-        check(hooks.isNotEmpty()) { "setSystemBarsBehavior tidak ditemukan" }
+    /** Hide at start and enforce again on resume and focus changes. */
+    private fun hookActivityLifecycle(engine: Engine) {
+        val activity = Activity::class.java
+        var count = 0
+        if (engine.hookMethod(
+                activity,
+                "onPostCreate",
+                Reflect.types(Bundle::class.java),
+                after("Activity.onPostCreate") { enforce(it.thisObject as Activity) },
+            )
+        ) count++
+        if (engine.hookMethod(
+                activity,
+                "onResume",
+                Reflect.types(),
+                after("Activity.onResume") { enforce(it.thisObject as Activity) },
+            )
+        ) count++
+        if (engine.hookMethod(
+                activity,
+                "onWindowFocusChanged",
+                Reflect.types(java.lang.Boolean.TYPE),
+                after("Activity.onWindowFocusChanged") {
+                    if (it.args[0] == true) enforce(it.thisObject as Activity)
+                },
+            )
+        ) count++
+        check(count > 0) { "no Activity lifecycle method could be hooked" }
     }
 
     private fun enforce(activity: Activity) {
         try {
-            val controller = activity.window?.insetsController ?: return
-            controller.systemBarsBehavior = BEHAVIOR_TRANSIENT
-            controller.hide(STATUS)
+            if (Build.VERSION.SDK_INT >= API_R) {
+                InsetsHooks.hideStatusBars(activity)
+            } else {
+                legacyHide(activity)
+            }
         } catch (t: Throwable) {
             SbLog.e("enforce", t)
         }
     }
 
-    /** Sembunyikan di awal dan tegakkan ulang setiap resume / fokus kembali. */
-    private fun hookActivityLifecycle() {
-        XposedHelpers.findAndHookMethod(
-            Activity::class.java, "onPostCreate", Bundle::class.java,
-            after("Activity.onPostCreate") { p -> enforce(p.thisObject as Activity) },
-        )
-        XposedHelpers.findAndHookMethod(
-            Activity::class.java, "onResume",
-            after("Activity.onResume") { p -> enforce(p.thisObject as Activity) },
-        )
-        XposedHelpers.findAndHookMethod(
-            Activity::class.java, "onWindowFocusChanged", Boolean::class.javaPrimitiveType,
-            after("Activity.onWindowFocusChanged") { p ->
-                if (p.args[0] == true) enforce(p.thisObject as Activity)
-            },
-        )
-    }
-
-    /** Jalur lama (SYSTEM_UI_FLAG_*) yang masih dipakai banyak aplikasi dan WebView. */
+    /** Android 8.1 to 10: no WindowInsetsController, so use the legacy flags. */
     @Suppress("DEPRECATION")
-    private fun hookLegacySystemUiVisibility() {
-        XposedHelpers.findAndHookMethod(
-            View::class.java, "setSystemUiVisibility", Int::class.javaPrimitiveType,
-            before("View.setSystemUiVisibility") { p ->
-                p.args[0] = (p.args[0] as Int) or
-                    View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            },
-        )
+    private fun legacyHide(activity: Activity) {
+        val window = activity.window ?: return
+        window.addFlags(FLAG_FULLSCREEN)
+        val decor = window.decorView
+        decor.systemUiVisibility = decor.systemUiVisibility or UI_FLAGS
     }
 
-    /**
-     * Saat status bar tersembunyi, getInsets(statusBars()) bernilai 0 sehingga app yang hanya
-     * membaca inset status bar menaruh UI di bawah lubang kamera. Isi top dengan safeInsetTop
-     * dari DisplayCutout. Perangkat tanpa notch tidak terpengaruh (safeInsetTop = 0).
-     */
-    private fun hookCutoutPadding() {
-        XposedHelpers.findAndHookMethod(
-            WindowInsets::class.java, "getInsets", Int::class.javaPrimitiveType,
-            after("WindowInsets.getInsets") { p ->
-                val mask = p.args[0] as Int
-                if (mask and STATUS == 0) return@after
-                if (mask and WindowInsets.Type.displayCutout() != 0) return@after
-                val current = p.result as? Insets ?: return@after
-                if (current.top != 0) return@after
-                val cutoutTop = (p.thisObject as WindowInsets).displayCutout?.safeInsetTop ?: 0
-                if (cutoutTop > 0) {
-                    p.result = Insets.of(current.left, cutoutTop, current.right, current.bottom)
-                }
+    /** L4. Legacy SYSTEM_UI_FLAG_* path, still used by many older apps and WebView pages. */
+    @Suppress("DEPRECATION")
+    private fun hookLegacyFlags(engine: Engine) {
+        val hooked = engine.hookMethod(
+            View::class.java,
+            "setSystemUiVisibility",
+            Reflect.types(Int::class.javaPrimitiveType!!),
+            before("View.setSystemUiVisibility") { call ->
+                call.args[0] = (call.args[0] as Int) or UI_FLAGS
             },
         )
+        check(hooked) { "View.setSystemUiVisibility not found" }
     }
 }

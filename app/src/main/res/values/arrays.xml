@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Scope rekomendasi: System Framework (watchdog 3 detik) + aplikasi sistem/Google umum. -->
+    <!-- Recommended scope for the legacy API. Keep in sync with META-INF/xposed/scope.list. -->
     <string-array name="xposed_scope">
         <item>android</item>
+        <item>io.github.ibralyam.sbhider</item>
         <item>com.google.android.googlequicksearchbox</item>
         <item>com.android.chrome</item>
         <item>com.google.android.youtube</item>
