@@ -71,7 +71,7 @@ first try the framework remote preferences. If those are empty they fall back to
 `XSharedPreferences`. Writing remote preferences from the manager screen is not built yet. If the settings do not
 reach the hooks on a modern-only framework, build a legacy-only APK (see below).
 
-**Legacy-only build.** If a framework loads the modern entry and the module does nothing, build without it:
+**Legacy-only build (default).** The default build now excludes the modern entry, because it was verified on Vector 2.2 / Android 16. To add the modern entry, run the workflow with `modern_entry=true` or build with `-PmodernEntry=true`. The old note follows:
 
 ```
 gh workflow run build.yml -f modern_entry=false

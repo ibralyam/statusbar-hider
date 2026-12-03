@@ -7,7 +7,7 @@ on:
       modern_entry:
         description: "Include the modern libxposed entry point (true/false)"
         required: false
-        default: "true"
+        default: "false"
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -23,7 +23,7 @@ jobs:
         with:
           gradle-version: 9.6.0
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --console=plain -PmodernEntry=${{ github.event.inputs.modern_entry || 'true' }}
+        run: gradle :app:assembleDebug --no-daemon --console=plain -PmodernEntry=${{ github.event.inputs.modern_entry || 'false' }}
       - uses: actions/upload-artifact@v4
         with:
           name: StatusBarHider-debug

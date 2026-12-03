@@ -3,10 +3,11 @@ plugins {
 }
 
 // Build switch: -PmodernEntry=false removes the libxposed (API 101+) entry point,
-// leaving only the legacy assets/xposed_init entry. Default: both entry points.
+// leaving only the legacy assets/xposed_init entry. Default: legacy only (verified working).
+// Use -PmodernEntry=true to add the libxposed entry point.
 val modernEntry: Boolean = providers.gradleProperty("modernEntry")
     .map { it.toBoolean() }
-    .getOrElse(true)
+    .getOrElse(false)
 
 android {
     namespace = "io.github.ibralyam.sbhider"
@@ -18,6 +19,15 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "2.0.0"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
