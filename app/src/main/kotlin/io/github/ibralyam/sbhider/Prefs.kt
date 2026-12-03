@@ -127,4 +127,8 @@ class Config(
 object ModuleState {
     @JvmStatic
     fun isActive(): Boolean = false
+
+    /** Hooked too. Returns [FrameworkInfo.encode] of the framework that loaded the module. */
+    @JvmStatic
+    fun frameworkRaw(): String = ""
 }

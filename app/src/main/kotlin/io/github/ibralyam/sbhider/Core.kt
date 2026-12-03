@@ -18,6 +18,11 @@ internal object Core {
         SbLog.attach(engine)
         val cls = Reflect.classOrNull(loader, ModuleState::class.java.name) ?: return
         val hooked = engine.hookAll(cls, "isActive", before("ModuleState.isActive") { it.returnEarly(true) })
-        SbLog.i("self: engine=${engine.name} isActive hooked=$hooked")
+        val info = engine.hookAll(
+            cls,
+            "frameworkRaw",
+            before("ModuleState.frameworkRaw") { it.returnEarly(engine.frameworkInfo().encode()) },
+        )
+        SbLog.i("self: engine=${engine.name} isActive hooked=$hooked frameworkRaw hooked=$info")
     }
 }

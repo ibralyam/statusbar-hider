@@ -109,4 +109,13 @@ internal class ModernEngine(private val module: XposedModule) : Engine {
             Config.EMPTY
         }
     }
+
+    /** Reflection keeps this compile-safe if a libxposed release renames a getter. */
+    override fun frameworkInfo(): FrameworkInfo {
+        val name = Reflect.callNoArg(module, "getFrameworkName") as? String
+        val version = Reflect.callNoArg(module, "getFrameworkVersion") as? String
+        val code = (Reflect.callNoArg(module, "getFrameworkVersionCode") as? Number)?.toLong()
+        val api = (Reflect.callNoArg(module, "getApiVersion") as? Number)?.toInt()
+        return FrameworkInfo(name, version, code, api, "modern")
+    }
 }

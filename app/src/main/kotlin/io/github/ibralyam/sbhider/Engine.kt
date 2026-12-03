@@ -45,6 +45,40 @@ interface Engine {
 
     /** Reads the current settings. Never throws. */
     fun loadConfig(): Config
+
+    /** What the framework tells a module about itself. Never throws. */
+    fun frameworkInfo(): FrameworkInfo = FrameworkInfo.NONE
+}
+
+/** Framework facts that can be read at runtime. Any field can be missing. */
+class FrameworkInfo(
+    val name: String?,
+    val version: String?,
+    val versionCode: Long?,
+    val api: Int?,
+    val entry: String,
+) {
+    fun encode(): String =
+        listOf(name.orEmpty(), version.orEmpty(), versionCode?.toString().orEmpty(), api?.toString().orEmpty(), entry)
+            .joinToString(SEP.toString())
+
+    companion object {
+        private const val SEP = '\u001F'
+        val NONE = FrameworkInfo(null, null, null, null, "")
+
+        fun decode(raw: String): FrameworkInfo? {
+            if (raw.isEmpty()) return null
+            val parts = raw.split(SEP)
+            if (parts.size < 5) return null
+            return FrameworkInfo(
+                name = parts[0].ifEmpty { null },
+                version = parts[1].ifEmpty { null },
+                versionCode = parts[2].toLongOrNull(),
+                api = parts[3].toIntOrNull(),
+                entry = parts[4],
+            )
+        }
+    }
 }
 
 internal object SbLog {

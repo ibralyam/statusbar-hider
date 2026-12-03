@@ -8,6 +8,11 @@
     <string name="status_inactive">The module is not active. Turn it on in Vector, then select the apps in its scope.</string>
     <string name="status_unreadable">The module is active, but the hooks cannot read your settings.</string>
     <string name="status_active">The module is active. Force stop an app after you change its settings.</string>
+    <string name="hero_active">ACTIVE</string>
+    <string name="hero_inactive">INACTIVE</string>
+    <string name="hero_apps">%1$d apps</string>
+    <string name="hero_delay">%1$.1f s</string>
+    <string name="hero_hint_inactive">Turn the module on in Vector and add this app to its scope.</string>
 
     <!-- Main screen -->
     <string name="menu_more">More options</string>
@@ -63,4 +68,97 @@
     <string name="backup_imported">Imported %1$d apps.</string>
     <string name="backup_import_failed">Could not read this backup file.</string>
     <string name="err_no_file_picker">No file picker was found on this device.</string>
+
+    <!-- Runtime card -->
+    <string name="runtime_title">Runtime</string>
+    <string name="runtime_sync">Sync with root</string>
+    <string name="runtime_syncing">Reading Vector…</string>
+    <string name="runtime_sync_done">Synced with Vector.</string>
+    <string name="runtime_sync_failed">Root access is not available, or Vector could not be read.</string>
+    <string name="runtime_connected">Connected: %1$s</string>
+    <string name="runtime_connected_api">%1$s (API %2$d)</string>
+    <string name="runtime_not_connected">Not connected: turn the module on in Vector.</string>
+    <string name="runtime_framework_unknown">Xposed framework (name needs a root sync)</string>
+    <string name="runtime_fw_with_code">%1$s (%2$d)</string>
+    <string name="runtime_scope_full">Full scope: %1$s</string>
+    <string name="runtime_scope_missing">Incomplete scope. Missing in Vector: %1$s</string>
+    <string name="runtime_scope_none_selected">Scope: no apps selected yet.</string>
+    <string name="runtime_scope_unsynced">Scope: not read yet. Tap Sync with root.</string>
+    <string name="runtime_scope_framework_missing">System Framework is not in the scope. The auto-hide timer cannot work.</string>
+    <string name="runtime_scope_module_disabled">Vector reports this module as disabled.</string>
+    <string name="runtime_synced_at">Root sync: %1$s</string>
+    <string name="runtime_never_synced">Root sync: never</string>
+    <string name="runtime_more_format">%1$s, +%2$d more</string>
+    <string name="tag_auto">AUTO</string>
+    <string name="tag_root">ROOT</string>
+    <string name="tag_manual">MANUAL</string>
+    <string name="runtime_explain">AUTO is read live without root. ROOT is read from Vector when you tap Sync. MANUAL is text you type. Vector scope itself can only be changed in Vector.</string>
+    <string name="runtime_edit_title">Manual notes</string>
+    <string name="runtime_edit_framework">Framework label (used when it cannot be read)</string>
+    <string name="runtime_edit_scope">Scope note (used until a root sync)</string>
+    <string name="sf_label">System Framework</string>
+
+    <!-- Tiles -->
+    <string name="tile_autohide">Auto-hide</string>
+    <string name="tile_autohide_sub">%1$.1f s · timer %2$s</string>
+    <string name="tile_notch">Notch</string>
+    <string name="tile_notch_sub">Cutout %1$s · padding %2$s</string>
+    <string name="tile_backup">Backup</string>
+    <string name="tile_backup_sub">JSON export and import</string>
+    <string name="tile_style">Appearance</string>
+    <string name="tile_style_sub">Accent, banner, icon</string>
+    <string name="on">on</string>
+    <string name="off">off</string>
+    <string name="autohide_title">Auto-hide</string>
+    <string name="notch_title">Notch</string>
+    <string name="backup_title">Backup</string>
+
+    <!-- Info card -->
+    <string name="info_title">Device info</string>
+    <string name="info_module">Module version</string>
+    <string name="info_android">Android</string>
+    <string name="info_device">Device</string>
+    <string name="info_rom">Build</string>
+    <string name="info_entry">Hook entry</string>
+    <string name="info_entry_unknown">not detected</string>
+    <string name="info_entry_legacy">legacy API</string>
+    <string name="info_entry_modern">modern API</string>
+    <string name="info_settings">Settings file</string>
+    <string name="info_settings_ok">readable by hooks</string>
+    <string name="info_settings_blocked">blocked</string>
+
+    <!-- Appearance -->
+    <string name="style_title">Appearance</string>
+    <string name="style_accent">Accent</string>
+    <string name="style_base">Surface</string>
+    <string name="style_base_oled">OLED black</string>
+    <string name="style_base_graphite">Graphite</string>
+    <string name="style_banner">Banner</string>
+    <string name="style_logo">Logo</string>
+    <string name="style_choose">Choose image</string>
+    <string name="style_reset">Reset</string>
+    <string name="style_pin">Pin to home screen</string>
+    <string name="style_pin_need_logo">Choose a logo first.</string>
+    <string name="style_pin_unsupported">This launcher cannot pin shortcuts.</string>
+    <string name="style_pin_requested">Confirm the shortcut on your home screen.</string>
+    <string name="style_image_failed">Could not read this image.</string>
+    <string name="style_image_saved">Image saved.</string>
+    <string name="style_launcher">Launcher icon</string>
+    <string name="icon_light">Light background (adaptive)</string>
+    <string name="icon_dark">Dark background (adaptive)</string>
+    <string name="icon_none">No background (follows the system)</string>
+    <string name="icon_changed">Icon changed. Your launcher may need a few seconds.</string>
+    <string name="icon_failed">Could not change the icon. The current one is unchanged.</string>
+    <string name="icon_limits">Launchers decide how an adaptive icon is masked and colored. Themed icons need Android 13 or newer, with themed icons turned on in the launcher. Icon packs and some OEM themes replace the icon completely. Some launchers refresh only after a restart.</string>
+    <string name="accent_red">Red</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_cyan">Cyan</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_mono">Mono</string>
+    <string name="pin_shortcut_label">StatusBar Hider</string>
+
+    <!-- Apps section -->
+    <string name="apps_title">Apps</string>
 </resources>

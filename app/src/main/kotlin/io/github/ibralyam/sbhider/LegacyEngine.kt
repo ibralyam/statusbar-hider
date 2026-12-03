@@ -61,4 +61,11 @@ internal class LegacyEngine : Engine {
         SbLog.e("config.legacy", t)
         Config.EMPTY
     }
+
+    override fun frameworkInfo(): FrameworkInfo = try {
+        FrameworkInfo(null, null, null, XposedBridge.getXposedVersion(), "legacy")
+    } catch (t: Throwable) {
+        SbLog.e("framework.legacy", t)
+        FrameworkInfo(null, null, null, null, "legacy")
+    }
 }

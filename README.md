@@ -160,3 +160,54 @@ the status bar is hidden when the app opens, a swipe from the top shows it, and 
 - Forcing fullscreen on an old app that does not use edge-to-edge makes its content use the status bar area.
 - Setting changes need a force stop of the app. Scope changes in Vector usually need a reboot.
 - `MODE_WORLD_READABLE` only works while the module is active in Vector. The manager screen shows a warning if not.
+
+## Version 2.1.0: new manager screen
+
+One scrolling page. No tabs.
+
+- **Hero banner** with status chips (active, selected apps, auto-hide delay). The default banner is pure black line art, so most pixels stay off on an OLED panel.
+- **Runtime card** replaces any "official build" badge. It shows the framework and the scope, and tags every line with where the data came from.
+- **Four tiles**: Auto-hide, Notch, Backup, Appearance.
+- **Appearance**: accent presets, OLED black or Graphite surface, custom banner, custom logo, launcher icon choice.
+- **Apps**: search, filter chips, Select All and Deselect All for the shown rows, per-app notch override (long-press).
+
+### What is read automatically, what needs root, what is manual
+
+| Item | Source | Notes |
+|---|---|---|
+| Module active | AUTO | The manager process is hooked, and the hook answers. No root. |
+| Hook entry and API number | AUTO | Legacy build: the legacy API number (93). Modern build: framework name, version, code and API, through reflection. |
+| Framework name, version, version code | ROOT | Read from the Vector `module.prop` under `/data/adb/modules` when you tap Sync with root. |
+| Real Vector scope and enabled state | ROOT | Copies `modules_config.db` to the app cache, reads it, deletes the copy. Needs root and a Vector schema with the `modules` and `scope` tables. |
+| Missing apps in scope, missing System Framework | ROOT | Computed by comparing your selection with the synced scope. |
+| Which apps get hidden | MANUAL | Your selection in this screen. |
+| Framework label and scope note | MANUAL | The pencil button. Shown only when nothing better is known. |
+| Editing the Vector scope | Not possible | Only the Vector manager can change it. This module can only tell you what is missing. |
+
+The synced result is cached, so the card still shows the last sync after a restart. Each sync is a user action. The screen never runs `su` on its own.
+
+### Launcher icon
+
+Three `activity-alias` entries own the launcher filter: `.IconLight`, `.IconDark` (default) and `.IconNone`. `MainActivity` has no launcher filter itself.
+
+- Switching enables the new alias first and checks it, then disables the others.
+- On every start the screen repairs the state: if no alias is enabled it enables the dark one, and if more than one is enabled it keeps one.
+- All three are adaptive icons with a `monochrome` layer for themed icons.
+
+Limits you cannot code around:
+
+- The launcher decides the mask shape, the colors and when it refreshes. Some need a restart or a few seconds.
+- Themed icons need Android 13 or newer, with the option on in the launcher. Older Android shows the normal layers.
+- "No background" is a transparent background layer. How it looks depends on the launcher and wallpaper.
+- Icon packs and some OEM theme engines replace the icon completely.
+- Android cannot change the icon image of the app at runtime. A custom logo is therefore offered as a pinned home screen shortcut, which is a separate icon.
+- The Vector manager lists the app with the manifest default icon (dark).
+
+### Customization storage
+
+Banner and logo are copied into the app's private storage after you pick them, so nothing depends on the original file. Theme and image settings live in a private preferences file. The hooks only read the separate `config` file, so none of this reaches other processes.
+
+### Build default
+
+The default build is legacy-only, and the debug build uses a fixed keystore (`app/debug.keystore`), so `pm install -r` works for updates. If you installed an older CI build, uninstall it once.
+
