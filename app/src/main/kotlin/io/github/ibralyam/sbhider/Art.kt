@@ -6,12 +6,13 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
-import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.media.ExifInterface
 import android.net.Uri
@@ -23,7 +24,7 @@ import kotlin.math.min
 /** Line-art icons drawn in code on a 24 x 24 grid. No icon files, so nothing can fail to inflate. */
 internal class Glyph(private val kind: Kind, private val color: Int) : Drawable() {
 
-    enum class Kind { TIMER, NOTCH, BACKUP, STYLE, INFO, SYNC, CHEVRON_DOWN, CHEVRON_UP, EDIT, CHECK, LOGO }
+    enum class Kind { TIMER, NOTCH, BACKUP, STYLE, INFO, SYNC, CHEVRON_DOWN, CHEVRON_UP, EDIT, CHECK, LOGO, HOME, APPS, SAVE, RESTART }
 
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -111,6 +112,51 @@ internal class Glyph(private val kind: Kind, private val color: Int) : Drawable(
                 path.lineTo(19f, 7.5f)
                 canvas.drawPath(path, stroke)
             }
+            Kind.HOME -> {
+                path.moveTo(3.5f, 11f)
+                path.lineTo(12f, 4f)
+                path.lineTo(20.5f, 11f)
+                canvas.drawPath(path, stroke)
+                path.reset()
+                path.moveTo(6f, 9.5f)
+                path.lineTo(6f, 20f)
+                path.lineTo(18f, 20f)
+                path.lineTo(18f, 9.5f)
+                canvas.drawPath(path, stroke)
+                path.reset()
+                path.moveTo(10f, 20f)
+                path.lineTo(10f, 14f)
+                path.lineTo(14f, 14f)
+                path.lineTo(14f, 20f)
+                canvas.drawPath(path, stroke)
+            }
+            Kind.APPS -> {
+                canvas.drawRoundRect(RectF(4f, 4f, 10.5f, 10.5f), 1.8f, 1.8f, stroke)
+                canvas.drawRoundRect(RectF(13.5f, 4f, 20f, 10.5f), 1.8f, 1.8f, stroke)
+                canvas.drawRoundRect(RectF(4f, 13.5f, 10.5f, 20f), 1.8f, 1.8f, stroke)
+                canvas.drawRoundRect(RectF(13.5f, 13.5f, 20f, 20f), 1.8f, 1.8f, stroke)
+            }
+            Kind.SAVE -> {
+                path.moveTo(6f, 3f)
+                path.lineTo(14f, 3f)
+                path.lineTo(18.5f, 7.5f)
+                path.lineTo(18.5f, 21f)
+                path.lineTo(6f, 21f)
+                path.close()
+                canvas.drawPath(path, stroke)
+                path.reset()
+                path.moveTo(14f, 3f)
+                path.lineTo(14f, 7.5f)
+                path.lineTo(18.5f, 7.5f)
+                canvas.drawPath(path, stroke)
+                canvas.drawLine(9f, 12.5f, 15.5f, 12.5f, stroke)
+                canvas.drawLine(9f, 16.5f, 15.5f, 16.5f, stroke)
+            }
+            Kind.RESTART -> {
+                // Power mark: a ring that is open at the top, with a stroke through the gap.
+                canvas.drawArc(RectF(4.5f, 4.5f, 19.5f, 19.5f), -60f, 300f, false, stroke)
+                canvas.drawLine(12f, 3f, 12f, 11.5f, stroke)
+            }
             Kind.LOGO -> {
                 // Same concept as the launcher icon: a fullscreen phone with a masked notch.
                 stroke.strokeWidth = 1.3f
@@ -139,10 +185,14 @@ internal class Glyph(private val kind: Kind, private val color: Int) : Drawable(
 }
 
 /**
- * Default banner. Pure black with soft gray waves and a line-art phone, so most pixels stay off
- * on an OLED panel. The thin accent mark is the only color.
+ * Default banner backdrop. Mostly black, so most pixels stay off on an OLED panel. It draws no
+ * device: the device frame is a separate view that stays in the same place for every style.
  */
-internal class HeroDrawable(private val accent: Int, private val density: Float) : Drawable() {
+internal class HeroDrawable(
+    private val accent: Int,
+    private val density: Float,
+    private val style: BannerStyle,
+) : Drawable() {
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -157,47 +207,39 @@ internal class HeroDrawable(private val accent: Int, private val density: Float)
         canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         canvas.drawColor(Color.BLACK)
-
-        // Soft translucent waves.
-        wave(canvas, w, h, 0.62f, 0.18f, 0x12)
-        wave(canvas, w, h, 0.74f, 0.14f, 0x1C)
-        wave(canvas, w, h, 0.86f, 0.10f, 0x28)
-
-        // Phone line-art on the right.
-        val phoneH = h * 0.74f
-        val phoneW = phoneH * 0.5f
-        val left = w * 0.78f - phoneW / 2f
-        val top = h * 0.13f
-        line.color = 0xFFB8B8B8.toInt()
-        line.strokeWidth = 1.6f * density
-        val outer = RectF(left, top, left + phoneW, top + phoneH)
-        canvas.drawRoundRect(outer, phoneW * 0.2f, phoneW * 0.2f, line)
-
-        val inset = phoneW * 0.075f
-        line.color = 0xFF8A8A8A.toInt()
-        line.strokeWidth = 1.1f * density
-        val inner = RectF(outer.left + inset, outer.top + inset, outer.right - inset, outer.bottom - inset)
-        canvas.drawRoundRect(inner, phoneW * 0.14f, phoneW * 0.14f, line)
-
-        // Status bar mock, drawn as a dashed line: it is the part the module hides.
-        line.color = 0xFF5A5A5A.toInt()
-        line.strokeWidth = 1f * density
-        line.pathEffect = DashPathEffect(floatArrayOf(3f * density, 3f * density), 0f)
-        val barY = inner.top + phoneW * 0.2f
-        canvas.drawLine(inner.left + phoneW * 0.12f, barY, inner.right - phoneW * 0.12f, barY, line)
-        line.pathEffect = null
-
-        // Camera cutout, masked flat: a ring with the accent as the center.
-        val cx = (inner.left + inner.right) / 2f
-        val cy = inner.top + phoneW * 0.09f
-        val r = phoneW * 0.045f
-        line.color = 0xFFB8B8B8.toInt()
-        line.strokeWidth = 1f * density
-        canvas.drawCircle(cx, cy, r * 1.6f, line)
-        fill.color = accent
-        canvas.drawCircle(cx, cy, r, fill)
-
+        when (style) {
+            BannerStyle.WAVES -> {
+                wave(canvas, w, h, 0.62f, 0.18f, 0x12)
+                wave(canvas, w, h, 0.74f, 0.14f, 0x1C)
+                wave(canvas, w, h, 0.86f, 0.10f, 0x28)
+            }
+            BannerStyle.GRID -> grid(canvas, w, h)
+            BannerStyle.PLAIN -> Unit
+        }
+        // One thin accent line along the bottom edge, as the emphasis mark.
+        fill.color = Color.argb(0x90, Color.red(accent), Color.green(accent), Color.blue(accent))
+        canvas.drawRect(0f, h - 1.5f * density, w, h, fill)
         canvas.restore()
+    }
+
+    private fun grid(canvas: Canvas, w: Float, h: Float) {
+        val step = 26f * density
+        line.strokeWidth = 1f * density
+        line.color = Color.argb(0x14, 255, 255, 255)
+        var x = 0f
+        while (x <= w) {
+            canvas.drawLine(x, 0f, x, h, line)
+            x += step
+        }
+        var y = 0f
+        while (y <= h) {
+            canvas.drawLine(0f, y, w, y, line)
+            y += step
+        }
+        // Fade the grid out toward the left, where the text sits.
+        fill.shader = LinearGradient(0f, 0f, w * 0.7f, 0f, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, w, h, fill)
+        fill.shader = null
     }
 
     private fun wave(canvas: Canvas, w: Float, h: Float, base: Float, amp: Float, alpha: Int) {

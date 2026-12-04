@@ -3,7 +3,6 @@ package io.github.ibralyam.sbhider
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 /**
  * Runtime facts about the Xposed framework, in three tiers:
@@ -25,8 +24,8 @@ internal object RuntimeProbe {
 
     private class ModProp(val id: String, val name: String?, val version: String?, val code: Long?)
 
-    /** Tier 2. Blocking: call it from a background thread. Returns null if root is not available. */
-    fun rootSync(context: Context): RootSnapshot? {
+    /** Tier 2. Blocking: call it from a background thread. Returns null if the backend is not available. */
+    fun rootSync(context: Context, executor: Executor): RootSnapshot? {
         val work = File(context.cacheDir, "rt")
         work.mkdirs()
         val script = buildString {
@@ -41,7 +40,9 @@ internal object RuntimeProbe {
             append("chmod 660 '${work.absolutePath}'/modules_config.db* && echo DBOK; ")
             append("else echo DBMISSING; fi")
         }
-        val output = runSu(script) ?: return null
+        val result = executor.run(script, EXEC_GRANT_TIMEOUT_MS)
+        if (result.unavailable || (!result.ok && result.output.isBlank())) return null
+        val output = result.output
         // The script always prints DBOK or DBMISSING when it ran with root.
         if (!output.contains("DBOK") && !output.contains("DBMISSING")) return null
 
@@ -65,26 +66,6 @@ internal object RuntimeProbe {
             scope = scope,
             timeMs = System.currentTimeMillis(),
         )
-    }
-
-    private fun runSu(script: String): String? = try {
-        val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
-        val buffer = StringBuffer()
-        val reader = Thread {
-            try {
-                process.inputStream.bufferedReader().forEachLine { buffer.append(it).append('\n') }
-            } catch (_: Throwable) {
-                // The process was destroyed. Whatever was read so far is used.
-            }
-        }
-        reader.start()
-        // Long enough for the user to answer the root grant prompt.
-        val done = process.waitFor(30, TimeUnit.SECONDS)
-        if (!done) process.destroyForcibly()
-        reader.join(1000)
-        if (done && process.exitValue() != 0 && buffer.isEmpty()) null else buffer.toString()
-    } catch (_: Throwable) {
-        null
     }
 
     private fun parseModules(text: String): List<ModProp> {

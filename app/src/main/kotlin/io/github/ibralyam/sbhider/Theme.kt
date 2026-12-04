@@ -42,6 +42,17 @@ internal class Palette(accent: Int, graphite: Boolean) {
         (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0
 }
 
+/** Look of the default banner. A custom image replaces it, but the device frame stays put. */
+internal enum class BannerStyle(val id: String, val labelRes: Int) {
+    WAVES("waves", R.string.banner_waves),
+    GRID("grid", R.string.banner_grid),
+    PLAIN("plain", R.string.banner_plain);
+
+    companion object {
+        fun fromId(id: String?): BannerStyle = values().firstOrNull { it.id == id } ?: WAVES
+    }
+}
+
 /** What the last root sync read from the Vector installation. */
 internal class RootSnapshot(
     val frameworkName: String?,
@@ -70,13 +81,26 @@ internal class UiPrefs(private val context: Context) {
         get() = sp.getBoolean(K_GRAPHITE, false)
         set(value) = sp.edit().putBoolean(K_GRAPHITE, value).apply()
 
-    var appearanceOpen: Boolean
-        get() = sp.getBoolean(K_APPEARANCE_OPEN, false)
-        set(value) = sp.edit().putBoolean(K_APPEARANCE_OPEN, value).apply()
+    /** Remembered open or closed state of collapsible cards, by key. */
+    fun flag(key: String, default: Boolean): Boolean = sp.getBoolean("flag_$key", default)
 
-    var infoOpen: Boolean
-        get() = sp.getBoolean(K_INFO_OPEN, false)
-        set(value) = sp.edit().putBoolean(K_INFO_OPEN, value).apply()
+    fun setFlag(key: String, value: Boolean) = sp.edit().putBoolean("flag_$key", value).apply()
+
+    var haptics: Boolean
+        get() = sp.getBoolean(K_HAPTICS, true)
+        set(value) = sp.edit().putBoolean(K_HAPTICS, value).apply()
+
+    var tab: Int
+        get() = sp.getInt(K_TAB, 0)
+        set(value) = sp.edit().putInt(K_TAB, value).apply()
+
+    var bannerStyle: BannerStyle
+        get() = BannerStyle.fromId(sp.getString(K_BANNER_STYLE, null))
+        set(value) = sp.edit().putString(K_BANNER_STYLE, value.id).apply()
+
+    var execMode: ExecMode
+        get() = ExecMode.fromId(sp.getString(K_EXEC_MODE, null))
+        set(value) = sp.edit().putString(K_EXEC_MODE, value.id).apply()
 
     /** Manual text shown when the framework name cannot be read. */
     var manualFramework: String
@@ -118,8 +142,10 @@ internal class UiPrefs(private val context: Context) {
     private companion object {
         const val K_ACCENT = "accent"
         const val K_GRAPHITE = "graphite"
-        const val K_APPEARANCE_OPEN = "appearance_open"
-        const val K_INFO_OPEN = "info_open"
+        const val K_HAPTICS = "haptics"
+        const val K_TAB = "tab"
+        const val K_BANNER_STYLE = "banner_style"
+        const val K_EXEC_MODE = "exec_mode"
         const val K_MAN_FW = "manual_framework"
         const val K_MAN_SCOPE = "manual_scope"
         const val K_RT_NAME = "rt_name"

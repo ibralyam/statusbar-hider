@@ -1,4 +1,4 @@
-# StatusBar Hider (Vector / LSPosed module) v2.0.0
+# StatusBar Hider (Vector / LSPosed module) v2.2.0
 
 StatusBar Hider hides the status bar in the apps you choose. This helps prevent screen burn-in on OLED screens.
 When you open a selected app, the status bar is hidden right away. Swipe down from the top edge and it shows for a
@@ -211,3 +211,19 @@ Banner and logo are copied into the app's private storage after you pick them, s
 
 The default build is legacy-only, and the debug build uses a fixed keystore (`app/debug.keystore`), so `pm install -r` works for updates. If you installed an older CI build, uninstall it once.
 
+
+## Version 2.2.0: tabs, motion, execution layer
+
+- **Tabs.** Floating bottom nav: Home, Apps, Style, About. The last tab is remembered.
+- **Dialogs.** Drawn inside the activity with scale, fade and backdrop dim. Back closes the top dialog, then returns to Home, then exits.
+- **Hero.** A device frame built from the real display (aspect, corner radius, cutout). Its position is fixed, so a banner style change never moves it. Banner styles: Waves, Grid, Plain.
+- **Live timer.** Counts from boot (`00h 00m 00s`), because the hooks load at boot. It runs only while the module is active, the app is started and Home is visible. It stops in `onStop` and `onDestroy`.
+- **Top bar.** Save Log and Restart, side by side.
+  - Save Log writes a text file through the system file picker: an environment header plus `SBHider` lines from logcat and Vector module logs. Without a backend it falls back to the app's own log lines.
+  - Restart offers SystemUI, the selected apps (confirm above 5), or one app. Restarting SystemUI does not reload `system_server` hooks. Reboot for L6.
+- **Environment.** Two compact cards (Framework, Scope). Tap for the long explanation and manual notes.
+- **Execution layer.** `Exec.kt` defines `ExecMode` and `Executor`. `SuExecutor` works now. `SHIZUKU` is a placeholder that reports "unavailable". To add it, write one `Executor` and map it in `ExecBackends.resolve`. `Controller` holds restart, log and sync logic and owns no views.
+- **Files.** `MainActivity` is a thin coordinator. Pages: `HomePage`, `AppsPage`, `StylePage`, `AboutPage`. Shared: `Session`, `Ui`, `Motion`, `Dialogs`, `BottomNav`.
+- Hook and engine code is unchanged.
+
+Not run on a device. The code compiles against the Android API 36 stubs and was reviewed, but there was no Gradle build here.
