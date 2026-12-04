@@ -66,10 +66,9 @@ internal class Glyph(private val kind: Kind, private val color: Int) : Drawable(
                 canvas.drawPath(path, stroke)
             }
             Kind.STYLE -> {
+                // Contrast mark: a ring with its right half filled.
                 canvas.drawCircle(12f, 12f, 8.5f, stroke)
-                canvas.drawCircle(9f, 10f, 1.2f, fill)
-                canvas.drawCircle(15f, 10f, 1.2f, fill)
-                canvas.drawCircle(12f, 15.3f, 1.2f, fill)
+                canvas.drawArc(RectF(3.5f, 3.5f, 20.5f, 20.5f), -90f, 180f, true, fill)
             }
             Kind.INFO -> {
                 canvas.drawCircle(12f, 12f, 9f, stroke)
@@ -114,11 +113,12 @@ internal class Glyph(private val kind: Kind, private val color: Int) : Drawable(
             }
             Kind.LOGO -> {
                 // Same concept as the launcher icon: a fullscreen phone with a masked notch.
-                canvas.drawRoundRect(RectF(6.2f, 1.8f, 17.8f, 22.2f), 3.2f, 3.2f, stroke)
-                stroke.strokeWidth = 1.1f
-                canvas.drawRoundRect(RectF(8f, 3.6f, 16f, 20.4f), 1.9f, 1.9f, stroke)
+                stroke.strokeWidth = 1.3f
+                canvas.drawRoundRect(RectF(6.2f, 1.8f, 17.8f, 22.2f), 3.4f, 3.4f, stroke)
+                stroke.strokeWidth = 1f
+                canvas.drawRoundRect(RectF(8.2f, 3.8f, 15.8f, 20.2f), 2.2f, 2.2f, stroke)
+                canvas.drawCircle(12f, 6.1f, 0.9f, fill)
                 stroke.strokeWidth = 1.8f
-                canvas.drawCircle(12f, 6.2f, 0.9f, fill)
             }
         }
         canvas.restore()
