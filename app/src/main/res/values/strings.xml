@@ -266,7 +266,7 @@
     <string name="orient_note">Tap the pill to cycle. Hold it to pick. Fixed angles turn auto-rotate off. 180° only works on ROMs that allow it.</string>
     <string name="orient_failed">Could not change the rotation. It needs root, or the "Modify system settings" permission for this app.</string>
     <string name="orient_open_settings">Open settings</string>
-    <string name="tile_na">Notch & auto-hide</string>
+    <string name="tile_na">Notch &amp; auto-hide</string>
     <string name="tile_na_sub">Cutout %1$s · %2$.1f s</string>
     <string name="na_title">Notch and auto-hide</string>
     <string name="na_notch">Notch</string>
