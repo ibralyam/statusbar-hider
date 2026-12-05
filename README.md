@@ -1,4 +1,4 @@
-# StatusBar Hider (Vector / LSPosed module) v2.3.0
+# StatusBar Hider (Vector / LSPosed module) v2.4.0
 
 StatusBar Hider hides the status bar in the apps you choose. This helps prevent screen burn-in on OLED screens.
 When you open a selected app, the status bar is hidden right away. Swipe down from the top edge and it shows for a
@@ -226,7 +226,7 @@ The default build is legacy-only, and the debug build uses a fixed keystore (`ap
 - **Files.** `MainActivity` is a thin coordinator. Pages: `HomePage`, `AppsPage`, `StylePage`, `AboutPage`. Shared: `Session`, `Ui`, `Motion`, `Dialogs`, `BottomNav`.
 - Hook and engine code is unchanged.
 
-The code compiles against the Android API 36 stubs and was reviewed, but there was no Gradle build here.
+Not run on a device. The code compiles against the Android API 36 stubs and was reviewed, but there was no Gradle build here.
 
 ## Version 2.3.0: fewer tabs, morphing sheets
 
@@ -235,4 +235,15 @@ The code compiles against the Android API 36 stubs and was reviewed, but there w
 - **Morphing container.** A sheet starts at the exact bounds and corner radius of the view you tapped, grows to the target, and returns to that view's current bounds on close. Content stays at full size and fades in late, so it never looks squeezed. Scrim is 92% black. Curves are emphasized decelerate (open, 400 ms) and accelerate (close, 300 ms), without overshoot. On stop, running animations finish at once. On destroy, sheets are dropped.
 - **Scope status.** Partial and unsynced scope are amber or neutral with a short explanation. Red is only for a module that Vector reports as disabled.
 - After an accent or surface change, the activity recreates and the Appearance sheet reopens.
-- Hook and engine code is unchanged. 
+- Hook and engine code is unchanged. Not run on a device.
+
+## Version 2.4.0: orientation, one control sheet, spring tabs
+
+- **Notch and auto-hide** are one tile and one sheet. The delay slider dims while the timer is off.
+- **Screen orientation pill** in the hero, in place of the delay pill. Tap cycles Auto (sensor), 0, 90, 180, 270. Hold it to pick directly. The circular arrow turns to the angle, forward only. It sets the system `accelerometer_rotation` and `user_rotation` values, so it needs root or the "Modify system settings" permission. 180 works only on ROMs that allow it.
+- **Tabs** (Home, Apps) change only by tapping the bottom bar. The active pill stretches and glides on a damped spring (ratio 0.75, under 2 percent overshoot). Pages cross-fade with a small drift and scale, from their live state if tapped mid-swap.
+- **Device info** opens expanded by default and can still be collapsed.
+- **About** ends with the repository and the contributor profile (links open the browser).
+- The activity handles rotation itself (`configChanges`), so a rotation change does not recreate it.
+- Unused strings and glyphs were removed. The app contains no reference to other projects.
+- Hook and engine code is unchanged. Not run on a device.

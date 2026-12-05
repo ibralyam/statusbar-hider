@@ -1,5 +1,7 @@
 package io.github.ibralyam.sbhider
 
+import android.content.Intent
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -25,6 +27,7 @@ internal class AboutPage(private val s: Session) {
         section(content, Glyph.Kind.HOME, R.string.about_compat_title, "ab_compat", false, textBody(R.string.about_compat))
         section(content, Glyph.Kind.RESTART, R.string.about_limits_title, "ab_limits", false, textBody(R.string.about_limits))
         section(content, Glyph.Kind.STYLE, R.string.about_credits_title, "ab_credits", false, textBody(R.string.about_credits))
+        section(content, Glyph.Kind.LOGO, R.string.about_project_title, "ab_project", true, links())
         s.dialog().title(R.string.action_about).view(content).tall().negative(R.string.close)
             .from(source, radiusDp).show()
     }
@@ -34,6 +37,34 @@ internal class AboutPage(private val s: Session) {
             ui.collapsibleCard(kind, activity.getString(titleRes), body, key, open),
             ui.params(match, wrap, bottom = 10),
         )
+    }
+
+    /** Repository and the contributor's profile, last in the sheet. Tapping opens the browser. */
+    private fun links(): View {
+        val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(linkRow(R.string.about_repo, R.string.about_repo_sub, REPO_URL), ui.params(match, wrap, top = 12))
+        body.addView(linkRow(R.string.about_profile, R.string.about_profile_sub, PROFILE_URL), ui.params(match, wrap, top = 8))
+        return body
+    }
+
+    private fun linkRow(titleRes: Int, subRes: Int, url: String): View {
+        val row = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ui.box(pal.surfaceHigh, pal.stroke, 14)
+            setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10))
+            setOnClickListener {
+                ui.haptic(it)
+                try {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (_: Throwable) {
+                    ui.toast(R.string.err_no_browser)
+                }
+            }
+        }
+        row.addView(ui.label(activity.getString(titleRes), 14f, pal.text, true))
+        row.addView(ui.label(activity.getString(subRes), 12f, pal.textDim), ui.params(match, wrap, top = 2))
+        row.addView(ui.label(url.removePrefix("https://"), 11f, pal.accent), ui.params(match, wrap, top = 2))
+        return row
     }
 
     private fun header(): View {
@@ -83,6 +114,9 @@ internal class AboutPage(private val s: Session) {
     }
 
     private companion object {
+        const val REPO_URL = "https://github.com/ibralyam/statusbar-hider"
+        const val PROFILE_URL = "https://github.com/ibralyam"
+
         val LAYERS = listOf(
             R.string.layer1 to R.string.layer1_text,
             R.string.layer2 to R.string.layer2_text,

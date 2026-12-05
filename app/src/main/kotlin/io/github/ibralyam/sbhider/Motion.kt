@@ -19,6 +19,29 @@ internal object Motion {
     /** Material "standard". For things that move or resize on screen. */
     val standard = PathInterpolator(0.2f, 0f, 0f, 1f)
 
+    /**
+     * Damped spring, damping ratio 0.75: it settles in one pass with under 2 percent overshoot,
+     * so it glides and lands softly without wobble. Input and output are fractions of the time.
+     * The curve is scaled so it ends exactly on 1, with no step at the end.
+     */
+    val spring = android.animation.TimeInterpolator { springAt(it) }
+
+    private const val DECAY = 5f // damping ratio times natural frequency
+    private const val WD = 4.41f // damped frequency
+
+    private fun rawSpring(x: Float): Double {
+        val e = Math.exp((-DECAY * x).toDouble())
+        return 1.0 - e * (Math.cos((WD * x).toDouble()) + DECAY / WD * Math.sin((WD * x).toDouble()))
+    }
+
+    private val springEnd = rawSpring(1f)
+
+    fun springAt(x: Float): Float {
+        if (x <= 0f) return 0f
+        if (x >= 1f) return 1f
+        return (rawSpring(x) / springEnd).toFloat()
+    }
+
     const val SHORT = 160L
     const val MEDIUM = 240L
     const val LONG = 320L

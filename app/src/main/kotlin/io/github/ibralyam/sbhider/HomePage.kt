@@ -44,7 +44,13 @@ internal class HomePage(private val s: Session) : Page {
     private lateinit var timerText: TextView
     private lateinit var timerCaption: TextView
     private lateinit var chipApps: TextView
-    private lateinit var chipDelay: TextView
+    private lateinit var orientIcon: ImageView
+    private lateinit var orientText: TextView
+    private var orient = Orient.SENSOR
+    private var orientAngle = 0
+    private var orientTarget = Orient.SENSOR
+    private var orientBusy = false
+    private var orientDialog = false
     private lateinit var chipBackend: TextView
 
     private lateinit var fwTag: TextView
@@ -55,8 +61,7 @@ internal class HomePage(private val s: Session) : Page {
     private lateinit var scopeSub: TextView
     private lateinit var syncGlyph: ImageView
 
-    private lateinit var tileAutoSub: TextView
-    private lateinit var tileNotchSub: TextView
+    private lateinit var tileNaSub: TextView
 
     private val handler = Handler(Looper.getMainLooper())
     private var started = false
@@ -95,6 +100,7 @@ internal class HomePage(private val s: Session) : Page {
 
     override fun onStart() {
         started = true
+        if (!orientBusy) showOrient(Orient.read(activity), false)
         syncTimer()
     }
 
@@ -236,10 +242,9 @@ internal class HomePage(private val s: Session) : Page {
 
         val chips = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
         chipApps = heroChip()
-        chipDelay = heroChip()
         chipBackend = heroChip()
         chips.addView(chipApps, ui.params(wrap, wrap, right = 6))
-        chips.addView(chipDelay, ui.params(wrap, wrap, right = 6))
+        chips.addView(buildOrientPill(), ui.params(wrap, wrap, right = 6))
         chips.addView(chipBackend)
         hero.addView(
             chips,
@@ -257,12 +262,97 @@ internal class HomePage(private val s: Session) : Page {
             activity.openStyle(it, 24, null)
         }
         chipApps.setOnClickListener { ui.haptic(it); activity.openApps() }
-        chipDelay.setOnClickListener { ui.haptic(it); showAutoHideDialog(it) }
         chipBackend.setOnClickListener { ui.haptic(it); activity.openStyle(it, 10, StylePage.SEC_BEHAVIOR) }
 
         val box = FrameLayout(activity)
         box.addView(hero, FrameLayout.LayoutParams(match, heroH))
         return box.also { it.layoutParams = ViewGroup.LayoutParams(match, heroH) }
+    }
+
+    // ------------------------------------------------------------ orientation pill
+
+    /** Tap cycles Sensor, 0, 90, 180, 270. Hold opens the list. The arrow turns to the angle. */
+    private fun buildOrientPill(): View {
+        val pill = LinearLayout(activity).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ui.dp(9), ui.dp(4), ui.dp(10), ui.dp(4))
+            background = ui.box(0xB3000000.toInt(), pal.stroke, 10)
+            contentDescription = activity.getString(R.string.orient_title)
+        }
+        orientIcon = ui.glyph(Glyph.Kind.SYNC, 14, pal.text)
+        orientText = ui.label("", 11f, pal.text, true)
+        pill.addView(orientIcon, ui.params(ui.dp(14), ui.dp(14), right = 5))
+        pill.addView(orientText)
+        pill.setOnClickListener {
+            ui.haptic(it, strong = true)
+            setOrient(orient.next())
+        }
+        pill.setOnLongClickListener {
+            ui.haptic(it, strong = true)
+            showOrientSheet(it)
+            true
+        }
+        showOrient(Orient.read(activity), false)
+        return pill
+    }
+
+    /** Updates the pill. The arrow only ever turns forward, so 270 to Sensor does not spin back. */
+    private fun showOrient(mode: Orient, animate: Boolean) {
+        orient = mode
+        orientTarget = mode
+        orientText.text = activity.getString(mode.labelRes)
+        orientText.setTextColor(if (mode == Orient.SENSOR) pal.text else pal.accent)
+        orientAngle += ((mode.angle - orientAngle % 360) + 360) % 360
+        if (animate) {
+            orientIcon.animate().rotation(orientAngle.toFloat()).setDuration(Motion.LONG + 80)
+                .setInterpolator(Motion.spring).start()
+        } else {
+            orientIcon.animate().cancel()
+            orientIcon.rotation = orientAngle.toFloat()
+        }
+    }
+
+    private fun setOrient(mode: Orient) {
+        showOrient(mode, true)
+        if (!orientBusy) applyOrient()
+    }
+
+    /** Applies the latest requested mode. Taps that arrive meanwhile are applied after it. */
+    private fun applyOrient() {
+        orientBusy = true
+        val target = orientTarget
+        s.background({ s.controller.setOrientation(target) }) { result ->
+            orientBusy = false
+            if (orientTarget != target) {
+                applyOrient()
+                return@background
+            }
+            if (result.getOrNull()?.ok != true) {
+                showOrient(Orient.read(activity), true)
+                showOrientHelp()
+            }
+        }
+    }
+
+    private fun showOrientHelp() {
+        if (orientDialog) return
+        orientDialog = true
+        s.dialog().title(R.string.orient_title).message(R.string.orient_failed)
+            .positive(R.string.orient_open_settings) { activity.openWriteSettings() }
+            .negative(R.string.close)
+            .onDismiss { orientDialog = false }
+            .show()
+    }
+
+    private fun showOrientSheet(source: View?) {
+        val items = Orient.values().map {
+            (if (it == orient) "\u25CF  " else "\u25CB  ") + activity.getString(it.fullRes)
+        }
+        s.dialog().title(R.string.orient_title).message(R.string.orient_note)
+            .items(items) { setOrient(Orient.values()[it]) }
+            .negative(R.string.close)
+            .from(source, 10)
+            .show()
     }
 
     private fun deviceName(): String {
@@ -284,7 +374,6 @@ internal class HomePage(private val s: Session) : Page {
         timerText.setTextColor(if (active) pal.text else pal.textDim)
         timerCaption.text = activity.getString(if (active) R.string.timer_caption_active else R.string.timer_caption_idle)
         chipApps.text = activity.getString(R.string.hero_apps, s.selected.size)
-        chipDelay.text = activity.getString(R.string.hero_delay, s.config().autohideMs / 1000.0)
         chipBackend.text = Environment.modeLabel(activity, s.controller.mode)
         updateTimerText()
     }
@@ -433,15 +522,12 @@ internal class HomePage(private val s: Session) : Page {
 
     private fun buildTiles(): View {
         val row = LinearLayout(activity)
-        val auto = tile(Glyph.Kind.TIMER, R.string.tile_autohide, true) { showAutoHideDialog(it) }
-        tileAutoSub = auto.second
-        val notch = tile(Glyph.Kind.NOTCH, R.string.tile_notch, false) { showNotchDialog(it) }
-        tileNotchSub = notch.second
+        val control = tile(Glyph.Kind.NOTCH, R.string.tile_na, true) { showControlSheet(it) }
+        tileNaSub = control.second
         val backup = tile(Glyph.Kind.BACKUP, R.string.tile_backup, false) { showBackupDialog(it) }
         backup.second.text = activity.getString(R.string.tile_backup_sub)
-        row.addView(auto.first, ui.params(0, match, 1f, right = 4, bottom = 12))
-        row.addView(notch.first, ui.params(0, match, 1f, left = 4, right = 4, bottom = 12))
-        row.addView(backup.first, ui.params(0, match, 1f, left = 4, bottom = 12))
+        row.addView(control.first, ui.params(0, match, 1f, right = 6, bottom = 12))
+        row.addView(backup.first, ui.params(0, match, 1f, left = 6, bottom = 12))
         return row
     }
 
@@ -472,17 +558,14 @@ internal class HomePage(private val s: Session) : Page {
 
     private fun refreshTiles() {
         val config = s.config()
-        val on = activity.getString(R.string.on)
-        val off = activity.getString(R.string.off)
-        tileAutoSub.text = activity.getString(
-            R.string.tile_autohide_sub, config.autohideMs / 1000.0, if (config.systemWatchdog) on else off,
-        )
-        tileNotchSub.text = activity.getString(
-            R.string.tile_notch_sub, if (config.forceCutout) on else off, if (config.keepCutoutPadding) on else off,
+        tileNaSub.text = activity.getString(
+            R.string.tile_na_sub,
+            activity.getString(if (config.forceCutout) R.string.on else R.string.off),
+            config.autohideMs / 1000.0,
         )
     }
 
-    private fun settingSwitch(labelRes: Int, key: String, default: Boolean): Switch {
+    private fun toggleRow(labelRes: Int, key: String, default: Boolean, onChange: ((Boolean) -> Unit)? = null): Switch {
         val toggle = Switch(activity)
         toggle.text = activity.getString(labelRes)
         toggle.setTextColor(pal.text)
@@ -491,22 +574,19 @@ internal class HomePage(private val s: Session) : Page {
         toggle.setOnCheckedChangeListener { v, on ->
             ui.haptic(v, strong = true)
             s.prefs.edit().putBoolean(key, on).apply()
+            onChange?.invoke(on)
         }
         return toggle
     }
 
-    private fun showNotchDialog(source: View?) {
+    /** One sheet for everything about the notch and the status bar timer. */
+    private fun showControlSheet(source: View?) {
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(settingSwitch(R.string.setting_force_cutout, Prefs.KEY_FORCE_CUTOUT, true), ui.params(match, wrap, bottom = 8))
-        body.addView(settingSwitch(R.string.setting_keep_padding, Prefs.KEY_KEEP_CUTOUT_PADDING, true))
-        s.dialog().title(R.string.notch_title).view(body).positive(R.string.ok).from(source, 20)
-            .onDismiss { refreshTiles(); refreshEnv(); refreshHero() }.show()
-    }
+        body.addView(ui.sectionLabel(activity.getString(R.string.na_notch)), ui.params(wrap, wrap, bottom = 6))
+        body.addView(toggleRow(R.string.setting_force_cutout, Prefs.KEY_FORCE_CUTOUT, true), ui.params(match, wrap, bottom = 8))
+        body.addView(toggleRow(R.string.setting_keep_padding, Prefs.KEY_KEEP_CUTOUT_PADDING, true))
 
-    private fun showAutoHideDialog(source: View?) {
-        val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(settingSwitch(R.string.setting_watchdog, Prefs.KEY_SYSTEM_WATCHDOG, true))
-
+        body.addView(ui.sectionLabel(activity.getString(R.string.na_autohide)), ui.params(wrap, wrap, top = 20, bottom = 6))
         val current = s.prefs.getLong(Prefs.KEY_AUTOHIDE_MS, Prefs.DEFAULT_AUTOHIDE_MS)
             .coerceIn(Prefs.MIN_AUTOHIDE_MS, Prefs.MAX_AUTOHIDE_MS)
         val delayLabel = ui.label("", 14f, pal.text)
@@ -514,13 +594,14 @@ internal class HomePage(private val s: Session) : Page {
         ui.tint(seek)
         seek.max = ((Prefs.MAX_AUTOHIDE_MS - Prefs.MIN_AUTOHIDE_MS) / Prefs.AUTOHIDE_STEP_MS).toInt()
         seek.progress = ((current - Prefs.MIN_AUTOHIDE_MS) / Prefs.AUTOHIDE_STEP_MS).toInt()
-
         fun delayFor(progress: Int): Long = Prefs.MIN_AUTOHIDE_MS + progress * Prefs.AUTOHIDE_STEP_MS
-        delayLabel.text = activity.getString(R.string.setting_delay_label, delayFor(seek.progress) / 1000.0)
-
+        fun showDelay(progress: Int) {
+            delayLabel.text = activity.getString(R.string.setting_delay_label, delayFor(progress) / 1000.0)
+        }
+        showDelay(seek.progress)
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                delayLabel.text = activity.getString(R.string.setting_delay_label, delayFor(progress) / 1000.0)
+                showDelay(progress)
                 if (fromUser) s.prefs.edit().putLong(Prefs.KEY_AUTOHIDE_MS, delayFor(progress)).apply()
             }
 
@@ -530,11 +611,20 @@ internal class HomePage(private val s: Session) : Page {
                 s.prefs.edit().putLong(Prefs.KEY_AUTOHIDE_MS, delayFor(bar.progress)).apply()
             }
         })
-        body.addView(delayLabel, ui.params(wrap, wrap, top = 16))
-        body.addView(seek)
-        body.addView(ui.label(activity.getString(R.string.setting_delay_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 8))
+        // The delay only matters while the timer is on, so it dims with it.
+        val delayBox = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        delayBox.addView(delayLabel, ui.params(wrap, wrap, top = 12))
+        delayBox.addView(seek)
+        delayBox.addView(ui.label(activity.getString(R.string.setting_delay_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 8))
+        fun dim(on: Boolean) {
+            seek.isEnabled = on
+            delayBox.alpha = if (on) 1f else 0.4f
+        }
+        body.addView(toggleRow(R.string.setting_watchdog, Prefs.KEY_SYSTEM_WATCHDOG, true) { dim(it) })
+        dim(s.prefs.getBoolean(Prefs.KEY_SYSTEM_WATCHDOG, true))
+        body.addView(delayBox)
 
-        s.dialog().title(R.string.autohide_title).view(body).positive(R.string.ok).from(source, 20)
+        s.dialog().title(R.string.na_title).view(body).positive(R.string.ok).from(source, 20)
             .onDismiss { refreshTiles(); refreshEnv(); refreshHero() }.show()
     }
 
@@ -592,6 +682,6 @@ internal class HomePage(private val s: Session) : Page {
             }
             grid.addView(row, ui.params(match, wrap, top = 14))
         }
-        return ui.collapsibleCard(Glyph.Kind.INFO, activity.getString(R.string.info_title), grid, "info", false)
+        return ui.collapsibleCard(Glyph.Kind.INFO, activity.getString(R.string.info_title), grid, "device_info", true)
     }
 }

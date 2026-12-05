@@ -42,7 +42,7 @@ internal class DialogSpec {
 }
 
 /** A ScrollView that stops growing at [maxHeight], so tall dialog content scrolls. */
-private class CappedScrollView(context: Context, private val maxHeight: Int) : ScrollView(context) {
+private class CappedScrollView(context: Context, var maxHeight: Int) : ScrollView(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val available = MeasureSpec.getSize(heightMeasureSpec)
         val limit = if (available > 0) minOf(maxHeight, available) else maxHeight
@@ -75,17 +75,28 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
         var closing = false
         var settled = false
         var anim: ValueAnimator? = null
+
+        /** Taps count only while the dialog is visible and not closing. Ignores double taps. */
+        fun usable(): Boolean = !closing && progress >= 0.5f
     }
 
     private val stack = ArrayList<Entry>()
     private var insets = intArrayOf(0, 0, 0, 0)
 
-    val isOpen: Boolean get() = stack.any { !it.closing }
-
     /** Left, top, right and bottom space to keep clear. The bottom includes the keyboard. */
     fun setInsets(left: Int, top: Int, right: Int, bottom: Int) {
         insets = intArrayOf(left, top, right, bottom)
-        for (entry in stack) if (entry.settled) applySettledMargins(entry)
+        val lw = if (layer.width > 0) layer.width else layer.resources.displayMetrics.widthPixels
+        val lh = if (layer.height > 0) layer.height else layer.resources.displayMetrics.heightPixels
+        for (e in stack) {
+            if (e.settled) {
+                applySettledMargins(e)
+            } else if (!e.closing) {
+                // Still opening: aim at the new centre, so the card never lands on a stale spot.
+                e.fin[0] = left + (lw - left - right - e.fin[2]) / 2
+                e.fin[1] = top + (lh - top - bottom - e.fin[3]) / 2
+            }
+        }
     }
 
     private fun applySettledMargins(e: Entry) {
@@ -104,12 +115,21 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
         val availW = lw - insets[0] - insets[2]
         val availH = lh - insets[1] - insets[3]
 
-        val content = buildCard(spec, (lh * (if (spec.tall) 0.8f else 0.6f)).toInt())
+        val unlimited = 1 shl 20
+        val content = buildCard(spec, unlimited)
         val w = minOf(availW - ui.dp(32), ui.dp(if (spec.tall) 440 else 380))
-        content.measure(
-            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(maxOf(availH - ui.dp(32), ui.dp(120)), View.MeasureSpec.AT_MOST),
-        )
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY)
+        content.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(unlimited, View.MeasureSpec.AT_MOST))
+        // Title, message and buttons keep their height. Only the body between them scrolls.
+        val scroll = content.tag as? CappedScrollView
+        if (scroll != null) {
+            val chrome = content.measuredHeight - scroll.measuredHeight
+            scroll.maxHeight = minOf(
+                (lh * (if (spec.tall) 0.8f else 0.6f)).toInt(),
+                availH - ui.dp(32) - chrome,
+            ).coerceAtLeast(ui.dp(80))
+            content.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(unlimited, View.MeasureSpec.AT_MOST))
+        }
         val h = content.measuredHeight
 
         val root = FrameLayout(ui.context).apply { isClickable = true }
@@ -229,10 +249,6 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
         return true
     }
 
-    fun dismissAll() {
-        for (entry in stack.toList()) dismiss(entry)
-    }
-
     /** Finishes every running animation at once. Called when the screen stops. */
     fun settleAll() {
         for (e in stack.toList()) {
@@ -245,6 +261,18 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
                 apply(e, 1f)
                 settle(e)
             }
+        }
+    }
+
+    /** Closes every dialog at once with its callbacks. Used when the window size changes. */
+    fun closeAll() {
+        for (e in stack.toList()) {
+            e.anim?.let {
+                it.removeAllListeners()
+                it.cancel()
+            }
+            e.anim = null
+            remove(e)
         }
     }
 
@@ -305,9 +333,10 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
                 setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
                 background = ui.box(Color.TRANSPARENT, ui.pal.stroke, 14)
                 setOnClickListener {
-                    ui.haptic(it)
                     val owner = stack.lastOrNull { e -> e.spec === spec }
-                    if (owner != null) dismiss(owner)
+                    if (owner == null || !owner.usable()) return@setOnClickListener
+                    ui.haptic(it)
+                    dismiss(owner)
                     spec.onItem?.invoke(index)
                 }
             }
@@ -318,6 +347,7 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
             scroll.isVerticalScrollBarEnabled = false
             scroll.addView(body)
             card.addView(scroll, ui.params(match, wrap))
+            card.tag = scroll
         }
 
         if (spec.buttons.isNotEmpty()) {
@@ -344,12 +374,11 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
                     gravity = Gravity.CENTER
                     setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
                     setOnClickListener {
+                        val owner = stack.lastOrNull { e -> e.spec === spec }
+                        if (owner == null || !owner.usable()) return@setOnClickListener
                         ui.haptic(it)
                         button.action?.invoke()
-                        if (!button.keepOpen) {
-                            val owner = stack.lastOrNull { e -> e.spec === spec }
-                            if (owner != null) dismiss(owner)
-                        }
+                        if (!button.keepOpen) dismiss(owner)
                     }
                 }
                 if (button.role == DialogRole.NEUTRAL) {

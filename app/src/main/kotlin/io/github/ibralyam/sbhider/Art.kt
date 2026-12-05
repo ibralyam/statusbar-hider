@@ -24,7 +24,7 @@ import kotlin.math.min
 /** Line-art icons drawn in code on a 24 x 24 grid. No icon files, so nothing can fail to inflate. */
 internal class Glyph(private val kind: Kind, private val color: Int) : Drawable() {
 
-    enum class Kind { TIMER, NOTCH, BACKUP, STYLE, INFO, SYNC, CHEVRON_DOWN, CHEVRON_UP, EDIT, CHECK, LOGO, HOME, APPS, SAVE, RESTART }
+    enum class Kind { TIMER, NOTCH, BACKUP, STYLE, INFO, SYNC, CHEVRON_DOWN, CHECK, LOGO, HOME, APPS, SAVE, RESTART }
 
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -89,22 +89,6 @@ internal class Glyph(private val kind: Kind, private val color: Int) : Drawable(
                 path.lineTo(12f, 15f)
                 path.lineTo(18f, 9f)
                 canvas.drawPath(path, stroke)
-            }
-            Kind.CHEVRON_UP -> {
-                path.moveTo(6f, 15f)
-                path.lineTo(12f, 9f)
-                path.lineTo(18f, 15f)
-                canvas.drawPath(path, stroke)
-            }
-            Kind.EDIT -> {
-                path.moveTo(4f, 20f)
-                path.lineTo(5f, 15.5f)
-                path.lineTo(16f, 4.5f)
-                path.lineTo(19.5f, 8f)
-                path.lineTo(8.5f, 19f)
-                path.close()
-                canvas.drawPath(path, stroke)
-                canvas.drawLine(13.5f, 7f, 17f, 10.5f, stroke)
             }
             Kind.CHECK -> {
                 path.moveTo(5f, 12.5f)

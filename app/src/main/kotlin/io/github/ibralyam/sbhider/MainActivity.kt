@@ -1,6 +1,10 @@
 package io.github.ibralyam.sbhider
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
+import android.provider.Settings
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
@@ -64,6 +68,7 @@ class MainActivity : Activity() {
     private var tab = TAB_HOME
     private var pendingLog: String? = null
     private var busy = false
+    private var swap: ValueAnimator? = null
     private var backCallback: Any? = null
 
     private val tabNames = intArrayOf(R.string.nav_home, R.string.nav_apps)
@@ -248,35 +253,113 @@ class MainActivity : Activity() {
     /** Direct shortcuts used by the hero banner and the pills. */
     internal fun openStyle(source: View?, radiusDp: Int, section: String?) = style.show(source, radiusDp, section)
 
+    /** Opens the "Modify system settings" page, which lets the app change rotation without root. */
+    internal fun openWriteSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (_: Throwable) {
+            ui.toast(R.string.err_no_settings)
+        }
+    }
+
     internal fun openApps() {
         nav.select(TAB_APPS, animate = true)
         switchTab(TAB_APPS, animate = true)
     }
 
+    /**
+     * Tabs change only by tapping the bottom bar. The outgoing page fades and drifts away while
+     * the incoming page fades in from the other side with a small scale-up on a damped spring.
+     * Both pages keep the same bounds, so nothing is relaid out during the swap. A second tap in
+     * mid-swap continues from the pages' current alpha, scale and offset, so nothing jumps.
+     */
     private fun switchTab(index: Int, animate: Boolean) {
         if (index == tab || index !in pages.indices) return
         val from = pages[tab]
         val to = pages[index]
+        val direction = if (index > tab) 1f else -1f
         tab = index
         session.uiPrefs.tab = index
         subtitle.text = getString(tabNames[index])
         from.onVisible(false)
-        if (animate) {
-            from.view.animate().alpha(0f).setDuration(Motion.SHORT.toLong()).setInterpolator(Motion.exit)
-                .withEndAction {
-                    if (tab != pages.indexOf(from)) from.view.visibility = View.GONE
-                    from.view.alpha = 1f
-                }.start()
-            to.view.animate().cancel()
-            to.view.alpha = 0f
-            to.view.translationY = ui.dp(10).toFloat()
-            to.view.visibility = View.VISIBLE
-            to.view.animate().alpha(1f).translationY(0f).setDuration(Motion.MEDIUM.toLong()).setInterpolator(Motion.enter).start()
-        } else {
+        if (!animate) {
+            finishSwap()
             from.view.visibility = View.GONE
             to.view.visibility = View.VISIBLE
+            to.onVisible(true)
+            return
+        }
+        swap?.let {
+            it.removeAllListeners()
+            it.cancel()
+        }
+        val drift = ui.dp(24) * direction
+        if (to.view.visibility != View.VISIBLE) {
+            to.view.visibility = View.VISIBLE
+            to.view.alpha = 0f
+            to.view.scaleX = 0.97f
+            to.view.scaleY = 0.97f
+            to.view.translationX = drift
+        }
+        val fromA = from.view.alpha
+        val fromS = from.view.scaleX
+        val fromX = from.view.translationX
+        val toA = to.view.alpha
+        val toS = to.view.scaleX
+        val toX = to.view.translationX
+        swap = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 420L
+            addUpdateListener {
+                val t = it.animatedFraction
+                val f = Motion.springAt(t)
+                // Out first, in later, so the two pages never sit on top of each other at full strength.
+                from.view.alpha = fromA * (1f - (t / 0.45f).coerceAtMost(1f))
+                from.view.translationX = fromX + (-drift * 0.5f - fromX) * f
+                from.view.scaleX = fromS + (0.97f - fromS) * f
+                from.view.scaleY = from.view.scaleX
+                to.view.alpha = toA + (1f - toA) * ((t - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                to.view.translationX = toX * (1f - f)
+                to.view.scaleX = toS + (1f - toS) * f
+                to.view.scaleY = to.view.scaleX
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    swap = null
+                    settlePages()
+                }
+            })
+            start()
         }
         to.onVisible(true)
+    }
+
+    /** Current page fully shown at rest, every other page hidden. */
+    private fun settlePages() {
+        for ((i, page) in pages.withIndex()) {
+            page.view.visibility = if (i == tab) View.VISIBLE else View.GONE
+            page.view.alpha = 1f
+            page.view.scaleX = 1f
+            page.view.scaleY = 1f
+            page.view.translationX = 0f
+        }
+    }
+
+    /** Ends a running swap in its final state. Safe to call at any time. */
+    private fun finishSwap() {
+        val running = swap
+        swap = null
+        if (running != null) {
+            running.removeAllListeners()
+            running.cancel()
+            settlePages()
+        }
+    }
+
+    /** Rotation and window resizes are handled here, so a rotation never recreates the screen. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Open sheets were sized for the old window.
+        dialogs.closeAll()
     }
 
     // ------------------------------------------------------------ lifecycle
@@ -289,12 +372,14 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         pages[tab].onVisible(false)
+        finishSwap()
         dialogs.settleAll()
         for (page in pages) page.onStop()
         super.onStop()
     }
 
     override fun onDestroy() {
+        finishSwap()
         for (page in pages) page.onDestroy()
         dialogs.release()
         unregisterBack()

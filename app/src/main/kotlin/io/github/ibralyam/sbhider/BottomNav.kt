@@ -1,5 +1,7 @@
 package io.github.ibralyam.sbhider
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.view.Gravity
@@ -22,7 +24,10 @@ internal class BottomNav(
     private val onSelect: (Int) -> Unit,
 ) : FrameLayout(ui.context) {
 
-    private class Cell(val view: LinearLayout, val icon: ImageView, val text: TextView)
+    private class Cell(val view: LinearLayout, val icon: ImageView, val text: TextView) {
+        var color = 0
+        var tint: ValueAnimator? = null
+    }
 
     private val bar = FrameLayout(ui.context)
     private val indicator = View(ui.context)
@@ -75,7 +80,7 @@ internal class BottomNav(
         val text = ui.label(ui.context.getString(item.labelRes), 10.5f, ui.pal.textDim, true)
         view.addView(icon, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)))
         view.addView(text, ui.params(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, top = 2))
-        return Cell(view, icon, text)
+        return Cell(view, icon, text).also { it.color = ui.pal.textDim }
     }
 
     /** Switches to [index]. [notify] is false when the caller already knows. */
@@ -90,43 +95,93 @@ internal class BottomNav(
     }
 
     private fun tintCell(cell: Cell, active: Boolean, animate: Boolean) {
-        val from = if (active) ui.pal.textDim else ui.pal.accent
         val to = if (active) ui.pal.accent else ui.pal.textDim
         val scale = if (active) 1.12f else 1f
+        cell.tint?.cancel()
+        cell.tint = null
+        fun paint(color: Int) {
+            cell.color = color
+            cell.icon.setColorFilter(color)
+            cell.text.setTextColor(color)
+        }
         if (!animate) {
-            cell.icon.setColorFilter(to)
-            cell.text.setTextColor(to)
+            paint(to)
             cell.icon.scaleX = scale
             cell.icon.scaleY = scale
             return
         }
-        ValueAnimator.ofObject(ArgbEvaluator(), from, to).apply {
+        // Start from the colour on screen now, so a quick second tap never flashes.
+        cell.tint = ValueAnimator.ofObject(ArgbEvaluator(), cell.color, to).apply {
             duration = Motion.MEDIUM
-            addUpdateListener {
-                val color = it.animatedValue as Int
-                cell.icon.setColorFilter(color)
-                cell.text.setTextColor(color)
-            }
+            addUpdateListener { paint(it.animatedValue as Int) }
             start()
         }
-        cell.icon.animate().scaleX(scale).scaleY(scale).setDuration(Motion.MEDIUM).setInterpolator(Motion.enter).start()
+        cell.icon.animate().scaleX(scale).scaleY(scale).setDuration(Motion.LONG).setInterpolator(Motion.spring).start()
     }
 
-    private fun placeIndicator(animate: Boolean) {
-        if (selected < 0 || row.width == 0) return
-        val cellWidth = row.width / items.size
-        val width = cellWidth - ui.dp(6)
+    private var edgeL = 0f
+    private var edgeR = 0f
+    private var glide: ValueAnimator? = null
+
+    private fun setEdges(left: Float, right: Float) {
+        edgeL = left
+        edgeR = right
+        val width = (right - left).toInt().coerceAtLeast(1)
         val lp = indicator.layoutParams
         if (lp.width != width) {
             lp.width = width
             indicator.layoutParams = lp
         }
-        val target = (selected * cellWidth + ui.dp(3)).toFloat()
-        indicator.animate().cancel()
-        if (animate) {
-            indicator.animate().translationX(target).setDuration(Motion.LONG).setInterpolator(Motion.enter).start()
-        } else {
-            indicator.translationX = target
+        indicator.translationX = left
+    }
+
+    /**
+     * Moves the pill to the selected cell. The edge in the direction of travel leaves first and
+     * the other follows on the same spring, so the pill stretches, glides and settles.
+     */
+    private fun placeIndicator(animate: Boolean) {
+        if (selected < 0 || row.width == 0) return
+        val cellWidth = row.width / items.size
+        val toL = (selected * cellWidth + ui.dp(3)).toFloat()
+        val toR = toL + cellWidth - ui.dp(6)
+        // Start from where the pill is right now, so a quick second tap never jumps.
+        val fromL = edgeL
+        val fromR = edgeR
+        glide?.removeAllListeners()
+        glide?.cancel()
+        if (!animate) {
+            setEdges(toL, toR)
+            return
         }
+        val rightward = toL > fromL
+        glide = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 460L
+            addUpdateListener {
+                val f = it.animatedFraction
+                val lead = Motion.springAt((f / 0.7f).coerceAtMost(1f))
+                val trail = Motion.springAt(f)
+                val l = fromL + (toL - fromL) * (if (rightward) trail else lead)
+                val r = fromR + (toR - fromR) * (if (rightward) lead else trail)
+                setEdges(l, r)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    // Whether it finished or was cut short, land exactly on the cell.
+                    setEdges(toL, toR)
+                }
+            })
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        glide?.removeAllListeners()
+        glide?.cancel()
+        glide = null
+        for (cell in cells) {
+            cell.tint?.cancel()
+            cell.tint = null
+        }
+        super.onDetachedFromWindow()
     }
 }

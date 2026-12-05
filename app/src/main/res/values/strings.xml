@@ -5,18 +5,11 @@
     <string name="module_description">Hides the status bar in the apps you choose. Helps prevent screen burn-in.</string>
 
     <!-- Module status -->
-    <string name="status_inactive">The module is not active. Turn it on in Vector, then select the apps in its scope.</string>
-    <string name="status_unreadable">The module is active, but the hooks cannot read your settings.</string>
-    <string name="status_active">The module is active. Force stop an app after you change its settings.</string>
     <string name="hero_active">ACTIVE</string>
     <string name="hero_inactive">INACTIVE</string>
     <string name="hero_apps">%1$d apps</string>
-    <string name="hero_delay">%1$.1f s</string>
-    <string name="hero_hint_inactive">Turn the module on in Vector and add this app to its scope.</string>
 
     <!-- Main screen -->
-    <string name="menu_more">More options</string>
-    <string name="menu_settings">Settings</string>
     <string name="menu_export">Export backup</string>
     <string name="menu_import">Import backup</string>
     <string name="search_hint">Search apps</string>
@@ -53,7 +46,6 @@
     <string name="ov_note">Turn these off for an app if its layout looks wrong when the status bar is hidden.</string>
 
     <!-- Settings dialog -->
-    <string name="settings_title">Settings</string>
     <string name="setting_force_cutout">Extend content into the notch area</string>
     <string name="setting_keep_padding">Keep padding below the notch</string>
     <string name="setting_watchdog">Auto-hide timer (Android 11 and up)</string>
@@ -70,7 +62,6 @@
     <string name="err_no_file_picker">No file picker was found on this device.</string>
 
     <!-- Runtime card -->
-    <string name="runtime_title">Runtime</string>
     <string name="runtime_sync">Sync with root</string>
     <string name="runtime_syncing">Reading Vector…</string>
     <string name="runtime_sync_done">Synced with Vector.</string>
@@ -99,18 +90,10 @@
     <string name="sf_label">System Framework</string>
 
     <!-- Tiles -->
-    <string name="tile_autohide">Auto-hide</string>
-    <string name="tile_autohide_sub">%1$.1f s · timer %2$s</string>
-    <string name="tile_notch">Notch</string>
-    <string name="tile_notch_sub">Cutout %1$s · padding %2$s</string>
     <string name="tile_backup">Backup</string>
     <string name="tile_backup_sub">JSON export and import</string>
-    <string name="tile_style">Appearance</string>
-    <string name="tile_style_sub">Accent, banner, icon</string>
     <string name="on">on</string>
     <string name="off">off</string>
-    <string name="autohide_title">Auto-hide</string>
-    <string name="notch_title">Notch</string>
     <string name="backup_title">Backup</string>
 
     <!-- Info card -->
@@ -163,8 +146,6 @@
     <string name="apps_title">Apps</string>
     <string name="nav_home">Home</string>
     <string name="nav_apps">Apps</string>
-    <string name="nav_style">Style</string>
-    <string name="nav_about">About</string>
     <string name="action_about">About</string>
     <string name="action_save_log">Save log</string>
     <string name="action_restart">Restart</string>
@@ -178,8 +159,6 @@
     <string name="timer_idle">--h --m --s</string>
     <string name="timer_caption_active">since boot</string>
     <string name="timer_caption_idle">waiting for the module</string>
-    <string name="tile_about">About</string>
-    <string name="tile_about_sub">History and design</string>
     <string name="info_backend">Backend</string>
     <string name="info_display">Display</string>
     <string name="env_framework">Framework</string>
@@ -275,5 +254,28 @@
     <string name="about_limits_title">Known limits</string>
     <string name="about_limits">Vector scope can be read only through a root sync and changed only in Vector. The launcher icon image cannot change at runtime, so a custom logo is a pinned shortcut. Restarting SystemUI does not reload system_server hooks. Reboot for that.</string>
     <string name="about_credits_title">Credits</string>
-    <string name="about_credits">Uses the Xposed API 82 and libxposed as compile-only dependencies. The UI took ideas from AZenith. No code or artwork was copied.</string>
+    <string name="about_credits">Uses the Xposed API 82 and libxposed as compile-only dependencies. Plain Kotlin and system Views, with no other libraries.</string>
+    <string name="orient_sensor">Auto</string>
+    <string name="orient_0">0°</string>
+    <string name="orient_90">90°</string>
+    <string name="orient_180">180°</string>
+    <string name="orient_270">270°</string>
+    <string name="orient_sensor_full">Sensor (auto-rotate)</string>
+    <string name="orient_0_full">0° (default)</string>
+    <string name="orient_title">Screen orientation</string>
+    <string name="orient_note">Tap the pill to cycle. Hold it to pick. Fixed angles turn auto-rotate off. 180° only works on ROMs that allow it.</string>
+    <string name="orient_failed">Could not change the rotation. It needs root, or the "Modify system settings" permission for this app.</string>
+    <string name="orient_open_settings">Open settings</string>
+    <string name="tile_na">Notch & auto-hide</string>
+    <string name="tile_na_sub">Cutout %1$s · %2$.1f s</string>
+    <string name="na_title">Notch and auto-hide</string>
+    <string name="na_notch">Notch</string>
+    <string name="na_autohide">Auto-hide</string>
+    <string name="about_project_title">Project</string>
+    <string name="about_repo">Repository</string>
+    <string name="about_repo_sub">Source, issues and releases</string>
+    <string name="about_profile">ibralyam</string>
+    <string name="about_profile_sub">GitHub profile · contributor</string>
+    <string name="err_no_browser">No browser was found on this device.</string>
+    <string name="err_no_settings">Could not open the settings page.</string>
 </resources>

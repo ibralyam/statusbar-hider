@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.ibralyam.sbhider"
         minSdk = 27
         targetSdk = 37
-        versionCode = 5
-        versionName = "2.3.0"
+        versionCode = 6
+        versionName = "2.4.0"
     }
 
     signingConfigs {

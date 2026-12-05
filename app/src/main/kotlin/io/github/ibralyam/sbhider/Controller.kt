@@ -35,6 +35,13 @@ internal class Controller(private val context: Context, private val uiPrefs: UiP
         }
     }
 
+    /** Applies a rotation mode. Backend first, then a direct write if the user allowed it. */
+    fun setOrientation(mode: Orient): Outcome {
+        if (executor.run(mode.command(), EXEC_GRANT_TIMEOUT_MS).ok) return Outcome(true, "")
+        if (android.provider.Settings.System.canWrite(context) && Orient.write(context, mode)) return Outcome(true, "")
+        return Outcome(false, context.getString(R.string.orient_failed))
+    }
+
     fun restartApps(packages: Collection<String>): Outcome {
         val safe = packages
             .filter { it != context.packageName && it !in protectedPackages && packagePattern.matches(it) }
