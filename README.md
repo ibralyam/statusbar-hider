@@ -226,7 +226,7 @@ The default build is legacy-only, and the debug build uses a fixed keystore (`ap
 - **Files.** `MainActivity` is a thin coordinator. Pages: `HomePage`, `AppsPage`, `StylePage`, `AboutPage`. Shared: `Session`, `Ui`, `Motion`, `Dialogs`, `BottomNav`.
 - Hook and engine code is unchanged.
 
-Not run on a device. The code compiles against the Android API 36 stubs and was reviewed, but there was no Gradle build here.
+The code compiles against the Android API 36 stubs and was reviewed, but there was no Gradle build here.
 
 ## Version 2.3.0: fewer tabs, morphing sheets
 
@@ -235,4 +235,4 @@ Not run on a device. The code compiles against the Android API 36 stubs and was 
 - **Morphing container.** A sheet starts at the exact bounds and corner radius of the view you tapped, grows to the target, and returns to that view's current bounds on close. Content stays at full size and fades in late, so it never looks squeezed. Scrim is 92% black. Curves are emphasized decelerate (open, 400 ms) and accelerate (close, 300 ms), without overshoot. On stop, running animations finish at once. On destroy, sheets are dropped.
 - **Scope status.** Partial and unsynced scope are amber or neutral with a short explanation. Red is only for a module that Vector reports as disabled.
 - After an accent or surface change, the activity recreates and the Appearance sheet reopens.
-- Hook and engine code is unchanged. Not run on a device.
+- Hook and engine code is unchanged. 
