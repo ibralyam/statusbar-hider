@@ -1,6 +1,10 @@
 package io.github.ibralyam.sbhider
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
@@ -28,6 +32,13 @@ internal class DialogSpec {
     var onItem: ((Int) -> Unit)? = null
     val buttons = ArrayList<DialogButton>()
     var onDismiss: (() -> Unit)? = null
+
+    /** The view the dialog morphs out of and back into. Null means grow from the center. */
+    var source: View? = null
+    var sourceRadiusPx = 0
+
+    /** A tall sheet for long content. */
+    var tall = false
 }
 
 /** A ScrollView that stops growing at [maxHeight], so tall dialog content scrolls. */
@@ -40,14 +51,30 @@ private class CappedScrollView(context: Context, private val maxHeight: Int) : S
 }
 
 /**
- * Dialogs drawn inside the activity instead of a separate window. That allows one consistent
- * open and close animation: the backdrop dims, the card scales up from 90 percent and fades in.
- * Closing reverses it. The back gesture closes the top dialog first.
+ * Dialogs drawn inside the activity instead of a separate window. A dialog opened from a view
+ * morphs out of that view: the container starts at the view's exact bounds and corner radius and
+ * grows to the centered modal bounds, while its content fades in at full size. Closing runs the
+ * same path backwards, to wherever the source view is at that moment.
  */
 internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
 
-    private class Entry(val view: FrameLayout, val card: View, val backdrop: View, val spec: DialogSpec) {
+    private class Entry(
+        val root: FrameLayout,
+        val card: FrameLayout,
+        val content: View,
+        val backdrop: View,
+        val bg: GradientDrawable,
+        val spec: DialogSpec,
+    ) {
+        /** Left, top, width, height in layer coordinates. */
+        var src = IntArray(4)
+        var fin = IntArray(4)
+        var srcRadius = 0
+        var dstRadius = 0
+        var progress = 0f
         var closing = false
+        var settled = false
+        var anim: ValueAnimator? = null
     }
 
     private val stack = ArrayList<Entry>()
@@ -58,50 +85,146 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
     /** Left, top, right and bottom space to keep clear. The bottom includes the keyboard. */
     fun setInsets(left: Int, top: Int, right: Int, bottom: Int) {
         insets = intArrayOf(left, top, right, bottom)
-        for (entry in stack) applyInsets(entry)
+        for (entry in stack) if (entry.settled) applySettledMargins(entry)
     }
 
-    /** The backdrop always fills the screen. Only the card keeps clear of the insets. */
-    private fun applyInsets(entry: Entry) {
-        val params = entry.card.layoutParams as? FrameLayout.LayoutParams ?: return
-        params.setMargins(ui.dp(24) + insets[0], ui.dp(24) + insets[1], ui.dp(24) + insets[2], ui.dp(24) + insets[3])
-        entry.card.layoutParams = params
+    private fun applySettledMargins(e: Entry) {
+        val p = e.card.layoutParams as? FrameLayout.LayoutParams ?: return
+        val pad = ui.dp(16)
+        p.setMargins(insets[0] + pad, insets[1] + pad, insets[2] + pad, insets[3] + pad)
+        e.card.layoutParams = p
     }
+
+    private fun lerp(a: Int, b: Int, t: Float): Int = (a + (b - a) * t).toInt()
 
     fun show(spec: DialogSpec) {
         val metrics = ui.context.resources.displayMetrics
-        val view = FrameLayout(ui.context).apply { isClickable = true }
+        val lw = if (layer.width > 0) layer.width else metrics.widthPixels
+        val lh = if (layer.height > 0) layer.height else metrics.heightPixels
+        val availW = lw - insets[0] - insets[2]
+        val availH = lh - insets[1] - insets[3]
 
-        val backdrop = View(ui.context).apply { setBackgroundColor(0xCC000000.toInt()) }
-        view.addView(backdrop, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val content = buildCard(spec, (lh * (if (spec.tall) 0.8f else 0.6f)).toInt())
+        val w = minOf(availW - ui.dp(32), ui.dp(if (spec.tall) 440 else 380))
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(maxOf(availH - ui.dp(32), ui.dp(120)), View.MeasureSpec.AT_MOST),
+        )
+        val h = content.measuredHeight
 
-        val card = buildCard(spec, (metrics.heightPixels * 0.6f).toInt())
-        val width = minOf(metrics.widthPixels - ui.dp(48), ui.dp(380))
-        view.addView(card, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        val root = FrameLayout(ui.context).apply { isClickable = true }
+        val backdrop = View(ui.context).apply { setBackgroundColor(0xEB000000.toInt()) }
+        root.addView(backdrop, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        val entry = Entry(view, card, backdrop, spec)
-        applyInsets(entry)
+        val bg = ui.box(ui.pal.surfaceHigh, ui.pal.strokeStrong, 24)
+        val card = FrameLayout(ui.context).apply {
+            background = bg
+            clipChildren = true
+            clipToOutline = true
+            isClickable = true
+        }
+        content.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.TOP or Gravity.START)
+        card.addView(content)
+        root.addView(card, FrameLayout.LayoutParams(w, h))
+
+        val entry = Entry(root, card, content, backdrop, bg, spec)
+        entry.fin = intArrayOf(insets[0] + (availW - w) / 2, insets[1] + (availH - h) / 2, w, h)
+        entry.src = sourceBounds(spec, entry.fin)
+        entry.srcRadius = if (spec.source != null) spec.sourceRadiusPx else ui.dp(24)
+        entry.dstRadius = ui.dp(24)
         backdrop.setOnClickListener { dismiss(entry) }
-        card.isClickable = true
 
         stack.add(entry)
-        layer.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-        backdrop.alpha = 0f
-        card.alpha = 0f
-        card.scaleX = 0.9f
-        card.scaleY = 0.9f
-        card.translationY = ui.dp(10).toFloat()
-        backdrop.animate().alpha(1f).setDuration(Motion.MEDIUM).setInterpolator(Motion.standard).start()
-        card.animate().alpha(1f).setDuration(Motion.SHORT + 40).setInterpolator(Motion.standard).start()
-        card.animate().scaleX(1f).scaleY(1f).translationY(0f)
-            .setDuration(Motion.LONG).setInterpolator(Motion.enter).start()
+        layer.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        apply(entry, 0f)
+        animate(entry, 1f)
     }
 
-    /** Closes the top dialog. Returns false if none is open. */
+    /** Where the source view is inside the layer now, or a slightly smaller copy of the target. */
+    private fun sourceBounds(spec: DialogSpec, fin: IntArray): IntArray {
+        val v = spec.source
+        if (v != null && v.isAttachedToWindow && v.isShown && v.width > 0 && v.height > 0) {
+            val a = IntArray(2)
+            val b = IntArray(2)
+            v.getLocationInWindow(a)
+            layer.getLocationInWindow(b)
+            return intArrayOf(a[0] - b[0], a[1] - b[1], v.width, v.height)
+        }
+        val w = (fin[2] * 0.9f).toInt()
+        val h = (fin[3] * 0.9f).toInt()
+        return intArrayOf(fin[0] + (fin[2] - w) / 2, fin[1] + (fin[3] - h) / 2, w, h)
+    }
+
+    /** Puts the container at animation fraction [p]: 0 is the source, 1 is the open dialog. */
+    private fun apply(e: Entry, p: Float) {
+        e.progress = p
+        val lp = e.card.layoutParams as FrameLayout.LayoutParams
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.width = lerp(e.src[2], e.fin[2], p)
+        lp.height = lerp(e.src[3], e.fin[3], p)
+        lp.setMargins(lerp(e.src[0], e.fin[0], p), lerp(e.src[1], e.fin[1], p), 0, 0)
+        e.card.layoutParams = lp
+        e.bg.cornerRadius = lerp(e.srcRadius, e.dstRadius, p).toFloat()
+        e.card.invalidateOutline()
+        // The container fades in over the source first, so there is no pop at the start.
+        e.card.alpha = (p / 0.25f).coerceIn(0f, 1f)
+        // Content waits until the container is mostly open, so it never looks squeezed.
+        e.content.alpha = ((p - 0.4f) / 0.6f).coerceIn(0f, 1f)
+        e.backdrop.alpha = p
+    }
+
+    private fun animate(e: Entry, to: Float) {
+        e.anim?.let {
+            it.removeAllListeners()
+            it.cancel()
+        }
+        val opening = to > e.progress
+        val animator = ValueAnimator.ofFloat(e.progress, to)
+        animator.duration = if (opening) 400L else 300L
+        animator.interpolator = if (opening) Motion.enter else Motion.exit
+        animator.addUpdateListener { apply(e, it.animatedValue as Float) }
+        animator.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                e.anim = null
+                if (opening) settle(e) else remove(e)
+            }
+        })
+        e.anim = animator
+        animator.start()
+    }
+
+    /** Hands the open card to normal layout: centered, wrapping its content, above the keyboard. */
+    private fun settle(e: Entry) {
+        e.progress = 1f
+        e.settled = true
+        val lp = e.card.layoutParams as FrameLayout.LayoutParams
+        lp.gravity = Gravity.CENTER
+        lp.width = e.fin[2]
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+        e.card.layoutParams = lp
+        applySettledMargins(e)
+        e.content.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP,
+        )
+        e.card.alpha = 1f
+        e.content.alpha = 1f
+        e.backdrop.alpha = 1f
+        e.bg.cornerRadius = e.dstRadius.toFloat()
+        e.card.invalidateOutline()
+    }
+
+    private fun remove(e: Entry) {
+        layer.removeView(e.root)
+        stack.remove(e)
+        e.spec.onDismiss?.invoke()
+    }
+
+    /** Closes the top dialog. Returns true while a close animation is still running. */
     fun dismissTop(): Boolean {
         val top = stack.lastOrNull { !it.closing }
-        if (top == null) return stack.isNotEmpty() // a close animation is still running
+        if (top == null) return stack.isNotEmpty()
         dismiss(top)
         return true
     }
@@ -110,19 +233,48 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
         for (entry in stack.toList()) dismiss(entry)
     }
 
-    private fun dismiss(entry: Entry) {
-        if (entry.closing) return
-        entry.closing = true
-        hideKeyboard(entry.view)
-        entry.backdrop.animate().alpha(0f).setDuration(Motion.SHORT + 20).setInterpolator(Motion.standard).start()
-        entry.card.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f)
-            .setDuration(Motion.SHORT).setInterpolator(Motion.exit)
-            .withEndAction {
-                layer.removeView(entry.view)
-                stack.remove(entry)
-                entry.spec.onDismiss?.invoke()
+    /** Finishes every running animation at once. Called when the screen stops. */
+    fun settleAll() {
+        for (e in stack.toList()) {
+            e.anim?.let {
+                it.removeAllListeners()
+                it.cancel()
             }
-            .start()
+            e.anim = null
+            if (e.closing) remove(e) else if (!e.settled) {
+                apply(e, 1f)
+                settle(e)
+            }
+        }
+    }
+
+    /** Drops every dialog without callbacks. Called when the activity is destroyed. */
+    fun release() {
+        for (e in stack.toList()) {
+            e.anim?.let {
+                it.removeAllListeners()
+                it.cancel()
+            }
+            e.anim = null
+            layer.removeView(e.root)
+        }
+        stack.clear()
+    }
+
+    private fun dismiss(e: Entry) {
+        if (e.closing) return
+        e.closing = true
+        hideKeyboard(e.root)
+        if (e.settled) {
+            // Freeze the real bounds, so the content keeps its size while the card shrinks.
+            e.fin = intArrayOf(e.card.left, e.card.top, e.card.width, e.card.height)
+            e.content.layoutParams = FrameLayout.LayoutParams(e.fin[2], e.fin[3], Gravity.TOP or Gravity.START)
+            e.settled = false
+            e.progress = 1f
+            e.srcRadius = if (e.spec.source != null) e.spec.sourceRadiusPx else ui.dp(24)
+        }
+        e.src = sourceBounds(e.spec, e.fin)
+        animate(e, 0f)
     }
 
     private fun hideKeyboard(view: View) {
@@ -138,9 +290,7 @@ internal class DialogHost(private val ui: Ui, private val layer: FrameLayout) {
     private fun buildCard(spec: DialogSpec, maxBodyHeight: Int): View {
         val card = LinearLayout(ui.context).apply {
             orientation = LinearLayout.VERTICAL
-            background = ui.box(ui.pal.surfaceHigh, ui.pal.strokeStrong, 24)
             setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(12))
-            elevation = ui.dp(16).toFloat()
         }
         val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
         val match = ViewGroup.LayoutParams.MATCH_PARENT
@@ -247,6 +397,14 @@ internal class DialogBuilder(private val host: DialogHost, private val context: 
     }
 
     fun onDismiss(action: () -> Unit) = apply { spec.onDismiss = action }
+
+    /** Morphs from [view]. [radiusDp] is the view's corner radius. */
+    fun from(view: View?, radiusDp: Int = 20) = apply {
+        spec.source = view
+        spec.sourceRadiusPx = (radiusDp * context.resources.displayMetrics.density).toInt()
+    }
+
+    fun tall() = apply { spec.tall = true }
 
     fun show() = host.show(spec)
 }

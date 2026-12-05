@@ -18,6 +18,7 @@ internal class EnvSummary(
     val scopeSub: String,
     val scopeTag: String,
     val scopeWarn: Boolean,
+    val scopeSevere: Boolean,
     val details: List<EnvLine>,
     val meta: String,
 )
@@ -74,6 +75,7 @@ internal object Environment {
         val scopeSub: String
         val scopeTag: String
         var scopeWarn = false
+        var scopeSevere = false
         val scopeLines = ArrayList<EnvLine>()
         if (snap == null || snap.moduleEnabled == null) {
             val manual = s.uiPrefs.manualScope
@@ -97,6 +99,7 @@ internal object Environment {
                     scopeTitle = c.getString(R.string.env_scope_disabled)
                     scopeSub = c.getString(R.string.env_scope_disabled_sub)
                     scopeWarn = true
+                    scopeSevere = true
                     scopeLines.add(EnvLine(tagRoot, c.getString(R.string.runtime_scope_module_disabled), warn = true))
                 }
                 s.selected.isEmpty() -> {
@@ -110,8 +113,8 @@ internal object Environment {
                     scopeLines.add(EnvLine(tagRoot, c.getString(R.string.runtime_scope_full, names(s, s.selected))))
                 }
                 else -> {
-                    scopeTitle = c.getString(R.string.env_scope_missing, missing.size)
-                    scopeSub = names(s, missing, 2)
+                    scopeTitle = c.getString(R.string.env_scope_missing)
+                    scopeSub = c.getString(R.string.env_scope_missing_sub, missing.size)
                     scopeWarn = true
                     scopeLines.add(EnvLine(tagRoot, c.getString(R.string.runtime_scope_missing, names(s, missing)), warn = true))
                 }
@@ -147,6 +150,7 @@ internal object Environment {
             scopeSub = scopeSub,
             scopeTag = scopeTag,
             scopeWarn = scopeWarn,
+            scopeSevere = scopeSevere,
             details = details,
             meta = meta,
         )

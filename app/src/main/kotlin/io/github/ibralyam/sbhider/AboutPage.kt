@@ -5,10 +5,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 
-/** Project background: what it does, how it grew, how it is built, and where it stops. */
-internal class AboutPage(private val s: Session) : Page {
+/** About sheet: what it does, how it grew, how it is built, and where it stops. */
+internal class AboutPage(private val s: Session) {
 
     private val ui = s.ui
     private val pal = s.pal
@@ -16,17 +15,9 @@ internal class AboutPage(private val s: Session) : Page {
     private val match = ViewGroup.LayoutParams.MATCH_PARENT
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
-    private val scroll = ScrollView(activity)
-    override val view: View get() = scroll
-
-    init {
-        scroll.isVerticalScrollBarEnabled = false
-        scroll.overScrollMode = View.OVER_SCROLL_NEVER
-        scroll.clipToPadding = false
+    fun show(source: View?, radiusDp: Int) {
         val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(content, ViewGroup.LayoutParams(match, wrap))
-
-        content.addView(header(), ui.params(match, wrap, top = 4, bottom = 12))
+        content.addView(header(), ui.params(match, wrap, bottom = 10))
         section(content, Glyph.Kind.INFO, R.string.about_what_title, "ab_what", true, textBody(R.string.about_what))
         section(content, Glyph.Kind.NOTCH, R.string.about_layers_title, "ab_layers", false, rows(LAYERS))
         section(content, Glyph.Kind.TIMER, R.string.about_history_title, "ab_history", false, rows(HISTORY))
@@ -34,17 +25,14 @@ internal class AboutPage(private val s: Session) : Page {
         section(content, Glyph.Kind.HOME, R.string.about_compat_title, "ab_compat", false, textBody(R.string.about_compat))
         section(content, Glyph.Kind.RESTART, R.string.about_limits_title, "ab_limits", false, textBody(R.string.about_limits))
         section(content, Glyph.Kind.STYLE, R.string.about_credits_title, "ab_credits", false, textBody(R.string.about_credits))
-        applyInsets(0, 0, 0, 0)
-    }
-
-    override fun applyInsets(left: Int, top: Int, right: Int, bottom: Int) {
-        scroll.setPadding(ui.dp(16) + left, top, ui.dp(16) + right, bottom)
+        s.dialog().title(R.string.action_about).view(content).tall().negative(R.string.close)
+            .from(source, radiusDp).show()
     }
 
     private fun section(parent: LinearLayout, kind: Glyph.Kind, titleRes: Int, key: String, open: Boolean, body: View) {
         parent.addView(
             ui.collapsibleCard(kind, activity.getString(titleRes), body, key, open),
-            ui.params(match, wrap, bottom = 12),
+            ui.params(match, wrap, bottom = 10),
         )
     }
 

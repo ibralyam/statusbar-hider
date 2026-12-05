@@ -23,6 +23,8 @@ import android.widget.Switch
 import android.widget.TextView
 import java.util.Locale
 
+private val AMBER = 0xFFE3A53B.toInt()
+
 /** Hero banner with the live timer, the two environment cards, the four tiles and device info. */
 internal class HomePage(private val s: Session) : Page {
 
@@ -247,6 +249,17 @@ internal class HomePage(private val s: Session) : Page {
             },
         )
 
+        // The whole banner is a shortcut to Appearance, and it morphs into that sheet.
+        hero.isClickable = true
+        hero.contentDescription = activity.getString(R.string.style_title)
+        hero.setOnClickListener {
+            ui.haptic(it)
+            activity.openStyle(it, 24, null)
+        }
+        chipApps.setOnClickListener { ui.haptic(it); activity.openApps() }
+        chipDelay.setOnClickListener { ui.haptic(it); showAutoHideDialog(it) }
+        chipBackend.setOnClickListener { ui.haptic(it); activity.openStyle(it, 10, StylePage.SEC_BEHAVIOR) }
+
         val box = FrameLayout(activity)
         box.addView(hero, FrameLayout.LayoutParams(match, heroH))
         return box.also { it.layoutParams = ViewGroup.LayoutParams(match, heroH) }
@@ -281,13 +294,13 @@ internal class HomePage(private val s: Session) : Page {
     private fun buildEnvCards(): View {
         val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
 
-        val fw = envCard(R.string.env_framework) { showEnvDialog() }
+        val fw = envCard(R.string.env_framework) { showEnvDialog(it) }
         fwTag = fw.tag
         fwTitle = fw.title
         fwSub = fw.sub
         row.addView(fw.view, ui.params(0, match, 1f, right = 6))
 
-        val scope = envCard(R.string.env_scope) { showEnvDialog() }
+        val scope = envCard(R.string.env_scope) { showEnvDialog(it) }
         scopeTag = scope.tag
         scopeTitle = scope.title
         scopeSub = scope.sub
@@ -312,12 +325,12 @@ internal class HomePage(private val s: Session) : Page {
         val sub: TextView,
     )
 
-    private fun envCard(labelRes: Int, onClick: () -> Unit): EnvCard {
+    private fun envCard(labelRes: Int, onClick: (View) -> Unit): EnvCard {
         val card = ui.card().apply {
             minimumHeight = ui.dp(104)
             setOnClickListener {
                 ui.haptic(it)
-                onClick()
+                onClick(it)
             }
         }
         val header = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -346,20 +359,27 @@ internal class HomePage(private val s: Session) : Page {
         fwSub.text = e.fwSub
         scopeTag.text = e.scopeTag
         scopeTitle.text = e.scopeTitle
-        scopeTitle.setTextColor(if (e.scopeWarn) pal.accent else pal.text)
+        // Red only when the module is off. A partial or unsynced scope is amber or neutral.
+        scopeTitle.setTextColor(
+            when {
+                e.scopeSevere -> pal.accent
+                e.scopeWarn -> AMBER
+                else -> pal.text
+            },
+        )
         scopeSub.text = e.scopeSub
         syncGlyph.alpha = if (s.syncing) 0.4f else 1f
     }
 
     /** The long explanation lives here, so the cards on the page can stay short. */
-    private fun showEnvDialog() {
+    private fun showEnvDialog(source: View?) {
         val e = Environment.build(s)
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         for (line in e.details) {
             val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(ui.tag(line.tag), ui.params(ui.dp(52), wrap, top = 2))
             row.addView(
-                ui.label(line.text, 13.5f, if (line.warn) pal.accent else pal.text),
+                ui.label(line.text, 13.5f, if (line.warn) AMBER else pal.text),
                 ui.params(0, wrap, 1f, left = 10),
             )
             body.addView(row, ui.params(match, wrap, bottom = 10))
@@ -374,6 +394,7 @@ internal class HomePage(private val s: Session) : Page {
             .positive(R.string.runtime_sync) { s.syncRuntime { refreshEnv() } }
             .neutral(R.string.env_manual) { showManualDialog() }
             .negative(R.string.close)
+            .from(source, 20)
             .show()
     }
 
@@ -411,49 +432,40 @@ internal class HomePage(private val s: Session) : Page {
     // ------------------------------------------------------------ tiles
 
     private fun buildTiles(): View {
-        val grid = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        val first = LinearLayout(activity)
-        val second = LinearLayout(activity)
-
-        val auto = tile(Glyph.Kind.TIMER, R.string.tile_autohide, true) { showAutoHideDialog() }
+        val row = LinearLayout(activity)
+        val auto = tile(Glyph.Kind.TIMER, R.string.tile_autohide, true) { showAutoHideDialog(it) }
         tileAutoSub = auto.second
-        val notch = tile(Glyph.Kind.NOTCH, R.string.tile_notch, false) { showNotchDialog() }
+        val notch = tile(Glyph.Kind.NOTCH, R.string.tile_notch, false) { showNotchDialog(it) }
         tileNotchSub = notch.second
-        val backup = tile(Glyph.Kind.BACKUP, R.string.tile_backup, false) { showBackupDialog() }
+        val backup = tile(Glyph.Kind.BACKUP, R.string.tile_backup, false) { showBackupDialog(it) }
         backup.second.text = activity.getString(R.string.tile_backup_sub)
-        val about = tile(Glyph.Kind.INFO, R.string.tile_about, false) { activity.openAbout() }
-        about.second.text = activity.getString(R.string.tile_about_sub)
-
-        first.addView(auto.first, ui.params(0, wrap, 1f, right = 6, bottom = 12))
-        first.addView(notch.first, ui.params(0, wrap, 1f, left = 6, bottom = 12))
-        second.addView(backup.first, ui.params(0, wrap, 1f, right = 6, bottom = 12))
-        second.addView(about.first, ui.params(0, wrap, 1f, left = 6, bottom = 12))
-        grid.addView(first)
-        grid.addView(second)
-        return grid
+        row.addView(auto.first, ui.params(0, match, 1f, right = 4, bottom = 12))
+        row.addView(notch.first, ui.params(0, match, 1f, left = 4, right = 4, bottom = 12))
+        row.addView(backup.first, ui.params(0, match, 1f, left = 4, bottom = 12))
+        return row
     }
 
     /** Returns the tile and its subtitle view, which the caller fills in. */
-    private fun tile(kind: Glyph.Kind, titleRes: Int, primary: Boolean, onClick: () -> Unit): Pair<View, TextView> {
+    private fun tile(kind: Glyph.Kind, titleRes: Int, primary: Boolean, onClick: (View) -> Unit): Pair<View, TextView> {
         val tile = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             background = ui.box(pal.surface, pal.stroke, 20)
-            setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
+            setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
             setOnClickListener {
                 ui.haptic(it)
-                onClick()
+                onClick(it)
             }
         }
         val iconBox = FrameLayout(activity).apply {
-            background = ui.box(if (primary) pal.accent else pal.surfaceHigh, if (primary) null else pal.stroke, 14)
+            background = ui.box(if (primary) pal.accent else pal.surfaceHigh, if (primary) null else pal.stroke, 12)
         }
         iconBox.addView(
-            ui.glyph(kind, 22, if (primary) pal.onAccent else pal.text),
-            FrameLayout.LayoutParams(ui.dp(22), ui.dp(22), Gravity.CENTER),
+            ui.glyph(kind, 20, if (primary) pal.onAccent else pal.text),
+            FrameLayout.LayoutParams(ui.dp(20), ui.dp(20), Gravity.CENTER),
         )
-        tile.addView(iconBox, ui.params(ui.dp(48), ui.dp(48)))
-        tile.addView(ui.label(activity.getString(titleRes), 15f, pal.text, true), ui.params(wrap, wrap, top = 14))
-        val sub = ui.label("", 12f, pal.textDim)
+        tile.addView(iconBox, ui.params(ui.dp(40), ui.dp(40)))
+        tile.addView(ui.label(activity.getString(titleRes), 14f, pal.text, true), ui.params(wrap, wrap, top = 12))
+        val sub = ui.label("", 11f, pal.textDim).apply { maxLines = 2 }
         tile.addView(sub, ui.params(wrap, wrap, top = 2))
         return Pair(tile, sub)
     }
@@ -483,15 +495,15 @@ internal class HomePage(private val s: Session) : Page {
         return toggle
     }
 
-    private fun showNotchDialog() {
+    private fun showNotchDialog(source: View?) {
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         body.addView(settingSwitch(R.string.setting_force_cutout, Prefs.KEY_FORCE_CUTOUT, true), ui.params(match, wrap, bottom = 8))
         body.addView(settingSwitch(R.string.setting_keep_padding, Prefs.KEY_KEEP_CUTOUT_PADDING, true))
-        s.dialog().title(R.string.notch_title).view(body).positive(R.string.ok)
+        s.dialog().title(R.string.notch_title).view(body).positive(R.string.ok).from(source, 20)
             .onDismiss { refreshTiles(); refreshEnv(); refreshHero() }.show()
     }
 
-    private fun showAutoHideDialog() {
+    private fun showAutoHideDialog(source: View?) {
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         body.addView(settingSwitch(R.string.setting_watchdog, Prefs.KEY_SYSTEM_WATCHDOG, true))
 
@@ -522,17 +534,18 @@ internal class HomePage(private val s: Session) : Page {
         body.addView(seek)
         body.addView(ui.label(activity.getString(R.string.setting_delay_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 8))
 
-        s.dialog().title(R.string.autohide_title).view(body).positive(R.string.ok)
+        s.dialog().title(R.string.autohide_title).view(body).positive(R.string.ok).from(source, 20)
             .onDismiss { refreshTiles(); refreshEnv(); refreshHero() }.show()
     }
 
-    private fun showBackupDialog() {
+    private fun showBackupDialog(source: View?) {
         s.dialog()
             .title(R.string.backup_title)
             .items(listOf(activity.getString(R.string.menu_export), activity.getString(R.string.menu_import))) {
                 if (it == 0) activity.startExport() else activity.confirmImport()
             }
             .negative(R.string.cancel)
+            .from(source, 20)
             .show()
     }
 

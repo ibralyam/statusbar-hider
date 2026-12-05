@@ -14,12 +14,15 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 
-/** Colors, banner, logo, launcher icon and behavior settings. */
-internal class StylePage(private val s: Session) : Page {
+/**
+ * Appearance sheet: colors, banner, logo, launcher icon and behavior. It opens from the hero
+ * banner or a pill and morphs out of it. Changing the accent or surface recreates the activity,
+ * so the sheet asks to be reopened afterwards.
+ */
+internal class StylePage(private val s: Session) {
 
     private val ui = s.ui
     private val pal = s.pal
@@ -28,26 +31,32 @@ internal class StylePage(private val s: Session) : Page {
     private val match = ViewGroup.LayoutParams.MATCH_PARENT
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
-    private val scroll = ScrollView(activity)
     private val iconRows = LinkedHashMap<LauncherIcon, Pair<LinearLayout, FrameLayout>>()
-    override val view: View get() = scroll
 
-    init {
-        scroll.isVerticalScrollBarEnabled = false
-        scroll.overScrollMode = View.OVER_SCROLL_NEVER
-        scroll.clipToPadding = false
+    /** Opens the sheet. [open] names a section to expand first, or null to keep the saved state. */
+    fun show(source: View?, radiusDp: Int, open: String? = null) {
+        iconRows.clear()
+        if (open != null) prefs.setFlag(open, true)
         val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(content, ViewGroup.LayoutParams(match, wrap))
-
-        content.addView(ui.collapsibleCard(Glyph.Kind.STYLE, activity.getString(R.string.style_colors), colorsBody(), "st_colors", true), ui.params(match, wrap, top = 4, bottom = 12))
-        content.addView(ui.collapsibleCard(Glyph.Kind.HOME, activity.getString(R.string.style_banner_logo), bannerBody(), "st_banner", false), ui.params(match, wrap, bottom = 12))
-        content.addView(ui.collapsibleCard(Glyph.Kind.APPS, activity.getString(R.string.style_launcher), launcherBody(), "st_launcher", false), ui.params(match, wrap, bottom = 12))
-        content.addView(ui.collapsibleCard(Glyph.Kind.TIMER, activity.getString(R.string.style_behavior), behaviorBody(), "st_behavior", false), ui.params(match, wrap, bottom = 12))
-        applyInsets(0, 0, 0, 0)
+        content.addView(ui.collapsibleCard(Glyph.Kind.STYLE, activity.getString(R.string.style_colors), colorsBody(), SEC_COLORS, true), ui.params(match, wrap, bottom = 10))
+        content.addView(ui.collapsibleCard(Glyph.Kind.HOME, activity.getString(R.string.style_banner_logo), bannerBody(), SEC_BANNER, false), ui.params(match, wrap, bottom = 10))
+        content.addView(ui.collapsibleCard(Glyph.Kind.APPS, activity.getString(R.string.style_launcher), launcherBody(), SEC_LAUNCHER, false), ui.params(match, wrap, bottom = 10))
+        content.addView(ui.collapsibleCard(Glyph.Kind.TIMER, activity.getString(R.string.style_behavior), behaviorBody(), SEC_BEHAVIOR, false), ui.params(match, wrap, bottom = 4))
+        s.dialog().title(R.string.style_title).view(content).tall().negative(R.string.close)
+            .from(source, radiusDp).show()
     }
 
-    override fun applyInsets(left: Int, top: Int, right: Int, bottom: Int) {
-        scroll.setPadding(ui.dp(16) + left, top, ui.dp(16) + right, bottom)
+    private fun recreateKeepingSheet() {
+        prefs.setFlag(FLAG_REOPEN, true)
+        activity.recreate()
+    }
+
+    companion object {
+        const val FLAG_REOPEN = "reopen_style"
+        const val SEC_COLORS = "st_colors"
+        const val SEC_BANNER = "st_banner"
+        const val SEC_LAUNCHER = "st_launcher"
+        const val SEC_BEHAVIOR = "st_behavior"
     }
 
     // ------------------------------------------------------------ colors
@@ -65,7 +74,7 @@ internal class StylePage(private val s: Session) : Page {
                     if (accent.id != prefs.accentId) {
                         ui.haptic(it, strong = true)
                         prefs.accentId = accent.id
-                        activity.recreate()
+                        recreateKeepingSheet()
                     }
                 }
             }
@@ -82,7 +91,7 @@ internal class StylePage(private val s: Session) : Page {
             val chip = ui.chip(activity.getString(res), prefs.graphite == graphite) {
                 if (prefs.graphite != graphite) {
                     prefs.graphite = graphite
-                    activity.recreate()
+                    recreateKeepingSheet()
                 }
             }
             bases.addView(chip, ui.params(wrap, wrap, right = 8))
@@ -101,7 +110,7 @@ internal class StylePage(private val s: Session) : Page {
             val chip = ui.chip(activity.getString(style.labelRes), prefs.bannerStyle == style) {
                 if (prefs.bannerStyle != style) {
                     prefs.bannerStyle = style
-                    activity.recreate()
+                    recreateKeepingSheet()
                 }
             }
             styles.addView(chip, ui.params(wrap, wrap, right = 8))
@@ -135,7 +144,7 @@ internal class StylePage(private val s: Session) : Page {
 
     private fun resetImage(file: java.io.File) {
         file.delete()
-        activity.recreate()
+        recreateKeepingSheet()
     }
 
     fun handleBanner(uri: Uri) {
@@ -156,7 +165,7 @@ internal class StylePage(private val s: Session) : Page {
     private fun afterImage(ok: Boolean) {
         if (ok) {
             ui.toast(R.string.style_image_saved)
-            activity.recreate()
+            recreateKeepingSheet()
         } else {
             ui.toast(R.string.style_image_failed)
         }
@@ -251,7 +260,7 @@ internal class StylePage(private val s: Session) : Page {
             val chip: TextView = ui.chip(label, prefs.execMode == mode) {
                 if (mode.implemented && prefs.execMode != mode) {
                     prefs.execMode = mode
-                    activity.recreate()
+                    recreateKeepingSheet()
                 } else if (!mode.implemented) {
                     ui.toast(R.string.style_backend_soon)
                 }

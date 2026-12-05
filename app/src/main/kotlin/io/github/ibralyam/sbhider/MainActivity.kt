@@ -45,7 +45,7 @@ class MainActivity : Activity() {
         const val REQ_LOG = 1005
         const val MAX_BACKUP_BYTES = 1024 * 1024
         const val TAB_HOME = 0
-        const val TAB_ABOUT = 3
+        const val TAB_APPS = 1
         const val CONFIRM_RESTART_ABOVE = 5
     }
 
@@ -53,6 +53,8 @@ class MainActivity : Activity() {
     private lateinit var ui: Ui
     private lateinit var pages: List<Page>
     private lateinit var style: StylePage
+    private lateinit var about: AboutPage
+    private lateinit var aboutButton: View
     private lateinit var pageHost: FrameLayout
     private lateinit var nav: BottomNav
     private lateinit var subtitle: TextView
@@ -64,7 +66,7 @@ class MainActivity : Activity() {
     private var busy = false
     private var backCallback: Any? = null
 
-    private val tabNames = intArrayOf(R.string.nav_home, R.string.nav_apps, R.string.nav_style, R.string.nav_about)
+    private val tabNames = intArrayOf(R.string.nav_home, R.string.nav_apps)
 
     @Suppress("DEPRECATION", "WorldReadableFiles")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,8 +109,8 @@ class MainActivity : Activity() {
         val home = HomePage(session)
         val apps = AppsPage(session)
         style = StylePage(session)
-        val about = AboutPage(session)
-        pages = listOf(home, apps, style, about)
+        about = AboutPage(session)
+        pages = listOf(home, apps)
 
         pageHost = FrameLayout(this)
         for (page in pages) {
@@ -123,13 +125,11 @@ class MainActivity : Activity() {
             listOf(
                 NavItem(Glyph.Kind.HOME, R.string.nav_home),
                 NavItem(Glyph.Kind.APPS, R.string.nav_apps),
-                NavItem(Glyph.Kind.STYLE, R.string.nav_style),
-                NavItem(Glyph.Kind.INFO, R.string.nav_about),
             ),
         ) { switchTab(it, animate = true) }
         root.addView(
             nav,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM),
+            FrameLayout.LayoutParams(ui.dp(232), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL),
         )
 
         val layer = FrameLayout(this)
@@ -147,6 +147,11 @@ class MainActivity : Activity() {
         nav.select(tab, animate = false)
         subtitle.text = getString(tabNames[tab])
         applyInsets(null)
+        // Appearance changes recreate the activity. Bring the sheet back without a visible jump.
+        if (session.uiPrefs.flag(StylePage.FLAG_REOPEN, false)) {
+            session.uiPrefs.setFlag(StylePage.FLAG_REOPEN, false)
+            root.post { if (!isFinishing && !isDestroyed) style.show(null, 24) }
+        }
         return root
     }
 
@@ -173,26 +178,32 @@ class MainActivity : Activity() {
             }
             clipToOutline = true
         }
-        row.addView(logo, ui.params(ui.dp(42), ui.dp(42)))
+        row.addView(logo, ui.params(ui.dp(38), ui.dp(38)))
 
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(ui.label(getString(R.string.app_name), 20f, ui.pal.text, true).apply { setSingleLine() })
+        titles.addView(ui.label(getString(R.string.app_name), 18f, ui.pal.text, true).apply {
+            setSingleLine()
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
         subtitle = ui.label("", 12f, ui.pal.textDim).apply { setSingleLine() }
         titles.addView(subtitle)
-        row.addView(titles, ui.params(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, left = 12, right = 8))
+        row.addView(titles, ui.params(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f, left = 10, right = 6))
 
         // Save Log sits next to Restart, both at the top right.
-        row.addView(actionButton(Glyph.Kind.SAVE, R.string.action_save_log) { startSaveLog() }, ui.params(ui.dp(42), ui.dp(42), right = 8))
-        row.addView(actionButton(Glyph.Kind.RESTART, R.string.action_restart) { showRestartDialog() }, ui.params(ui.dp(42), ui.dp(42)))
+        aboutButton = actionButton(Glyph.Kind.INFO, R.string.action_about) { about.show(aboutButton, 19) }
+        row.addView(aboutButton, ui.params(ui.dp(38), ui.dp(38), right = 6))
+        val saveButton = actionButton(Glyph.Kind.SAVE, R.string.action_save_log) { startSaveLog() }
+        row.addView(saveButton, ui.params(ui.dp(38), ui.dp(38), right = 6))
+        row.addView(actionButton(Glyph.Kind.RESTART, R.string.action_restart) { showRestartDialog() }, ui.params(ui.dp(38), ui.dp(38)))
         return row
     }
 
     private fun actionButton(kind: Glyph.Kind, descRes: Int, onClick: () -> Unit): View =
         FrameLayout(this).apply {
             contentDescription = getString(descRes)
-            background = ui.box(ui.pal.surface, ui.pal.strokeStrong, 21)
+            background = ui.box(ui.pal.surface, ui.pal.strokeStrong, 19)
             isClickable = true
-            addView(ui.glyph(kind, 20, ui.pal.text), FrameLayout.LayoutParams(ui.dp(20), ui.dp(20), Gravity.CENTER))
+            addView(ui.glyph(kind, 18, ui.pal.text), FrameLayout.LayoutParams(ui.dp(18), ui.dp(18), Gravity.CENTER))
             setOnClickListener {
                 ui.haptic(it, strong = true)
                 onClick()
@@ -226,8 +237,6 @@ class MainActivity : Activity() {
         val navSpace = ui.dp(88) + b
         for (page in pages) page.applyInsets(l, 0, r, navSpace)
         (nav.layoutParams as FrameLayout.LayoutParams).apply {
-            leftMargin = ui.dp(16) + l
-            rightMargin = ui.dp(16) + r
             bottomMargin = ui.dp(12) + b
         }
         nav.requestLayout()
@@ -236,9 +245,12 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------ tabs
 
-    internal fun openAbout() {
-        nav.select(TAB_ABOUT, animate = true)
-        switchTab(TAB_ABOUT, animate = true)
+    /** Direct shortcuts used by the hero banner and the pills. */
+    internal fun openStyle(source: View?, radiusDp: Int, section: String?) = style.show(source, radiusDp, section)
+
+    internal fun openApps() {
+        nav.select(TAB_APPS, animate = true)
+        switchTab(TAB_APPS, animate = true)
     }
 
     private fun switchTab(index: Int, animate: Boolean) {
@@ -277,12 +289,14 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         pages[tab].onVisible(false)
+        dialogs.settleAll()
         for (page in pages) page.onStop()
         super.onStop()
     }
 
     override fun onDestroy() {
         for (page in pages) page.onDestroy()
+        dialogs.release()
         unregisterBack()
         super.onDestroy()
     }

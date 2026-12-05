@@ -81,9 +81,9 @@
     <string name="runtime_framework_unknown">Xposed framework (name needs a root sync)</string>
     <string name="runtime_fw_with_code">%1$s (%2$d)</string>
     <string name="runtime_scope_full">Full scope: %1$s</string>
-    <string name="runtime_scope_missing">Incomplete scope. Missing in Vector: %1$s</string>
+    <string name="runtime_scope_missing">Partial scope. Not in Vector\'s scope yet: %1$s. Hooks skip them until you add them in Vector. The rest works normally.</string>
     <string name="runtime_scope_none_selected">Scope: no apps selected yet.</string>
-    <string name="runtime_scope_unsynced">Scope: not read yet. Tap Sync with root.</string>
+    <string name="runtime_scope_unsynced">Scope not read yet. Tap Sync (root) to check it. This is not an error.</string>
     <string name="runtime_scope_framework_missing">System Framework is not in the scope. The auto-hide timer cannot work.</string>
     <string name="runtime_scope_module_disabled">Vector reports this module as disabled.</string>
     <string name="runtime_synced_at">Root sync: %1$s</string>
@@ -165,6 +165,7 @@
     <string name="nav_apps">Apps</string>
     <string name="nav_style">Style</string>
     <string name="nav_about">About</string>
+    <string name="action_about">About</string>
     <string name="action_save_log">Save log</string>
     <string name="action_restart">Restart</string>
     <string name="close">Close</string>
@@ -192,14 +193,15 @@
     <string name="env_fw_unknown_sub">details not reported</string>
     <string name="env_scope_manual">Manual notes</string>
     <string name="env_scope_unsynced">Not synced</string>
-    <string name="env_scope_unsynced_sub">Tap sync (root)</string>
+    <string name="env_scope_unsynced_sub">Tap sync to check</string>
     <string name="env_scope_disabled">Module off</string>
     <string name="env_scope_disabled_sub">Disabled in Vector</string>
     <string name="env_scope_empty">Empty scope</string>
     <string name="env_scope_empty_sub">Add apps in Vector</string>
     <string name="env_scope_full">Full scope</string>
     <string name="env_scope_full_sub">%1$d apps covered</string>
-    <string name="env_scope_missing">%1$d missing</string>
+    <string name="env_scope_missing">Partial scope</string>
+    <string name="env_scope_missing_sub">%1$d not in Vector yet</string>
     <string name="env_backend">Backend: %1$s</string>
     <string name="exec_su">Superuser</string>
     <string name="exec_shizuku">Shizuku</string>
