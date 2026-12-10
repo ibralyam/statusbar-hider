@@ -1,0 +1,30 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      modern_entry:
+        description: "Include the modern libxposed entry point (true/false)"
+        required: false
+        default: "false"
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Accept SDK licenses
+        run: yes | $(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1) --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.6.0
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --no-daemon --console=plain -PmodernEntry=${{ github.event.inputs.modern_entry || 'false' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StatusBarHider-debug
+          path: app/build/outputs/apk/debug/*.apk
