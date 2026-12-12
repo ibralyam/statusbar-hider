@@ -450,6 +450,7 @@ internal class HomePage(private val s: Session) : Page {
     }
 
     private fun refreshEnv() {
+        if (!Variant.isVector) return
         val e = Environment.build(s)
         fwTag.text = e.fwTag
         fwTitle.text = e.fwTitle
