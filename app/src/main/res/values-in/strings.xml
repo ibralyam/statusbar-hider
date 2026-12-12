@@ -197,7 +197,6 @@
     <string name="style_haptics">Umpan balik haptik</string>
     <string name="style_backend">Backend eksekusi</string>
     <string name="style_backend_soon">Belum tersedia.</string>
-    <string name="style_backend_note">Superuser menjalankan restart, log, dan sinkron. Shizuku direncanakan dan belum diimplementasikan.</string>
     <string name="about_tagline">Menyembunyikan status bar per aplikasi untuk mengurangi burn-in OLED. Dibuat sebagai modul LSPosed dan Vector.</string>
     <string name="about_what_title">Fungsinya</string>
     <string name="about_what">Pilih aplikasi dari daftar. Saat salah satunya terbuka, bilah status tetap tersembunyi. Konten bisa meluas ke area notch atau tetap memberi padding di bawahnya, secara global atau per aplikasi. Usap dari tepi atas, atau ketuk tepi itu, untuk menampilkan bilah sebentar, lalu bilah tersembunyi lagi setelah jeda yang kamu atur.</string>
@@ -384,4 +383,20 @@
     <string name="step4_text">Pilih di tab Aplikasi.</string>
     <string name="step5">Paksa berhenti</string>
     <string name="step5_text">Paksa berhenti setiap aplikasi terpilih. Pengaturan dimuat saat aplikasi dimulai.</string>
+    <string name="exec_adb">ADB</string>
+    <string name="engine_hook">Hook</string>
+    <string name="chip_engine">%1$s %2$s</string>
+    <string name="chip_engine_uid">%1$s %2$s uid %3$s</string>
+    <string name="engine_command">Perintah</string>
+    <string name="style_engine">Mesin</string>
+    <string name="cmd_switch">Jalankan tanpa Vector</string>
+    <string name="cmd_note">Layanan latar memantau aplikasi di depan dan menerapkan kebijakan bilah dengan perintah.</string>
+    <string name="cmd_unverified">Belum diverifikasi di versi Android ini. Jalankan skrip probe dulu.</string>
+    <string name="cmd_unsupported">Tidak ada perintah yang diketahui berfungsi di versi Android ini.</string>
+    <string name="cmd_hook_note">Vector aktif, jadi hook yang bekerja dan mode perintah tetap mati.</string>
+    <string name="cap_limited">Sebagian opsi disembunyikan karena mode ini tidak bisa melakukannya.</string>
+    <string name="watcher_channel">Pemantau latar</string>
+    <string name="watcher_title">StatusBar Hider berjalan</string>
+    <string name="watcher_text">Memantau aplikasi di depan</string>
+    <string name="style_backend_note">Superuser, Shizuku, dan ADB menjalankan mulai ulang, log, dan sinkron. ADB butuh adbd yang mendengarkan di port lokal.</string>
 </resources>

@@ -1,7 +1,38 @@
 # Roadmap: running without Vector
 
-Status: plan only. No code for this exists yet. Nothing below was run on a device.
+Status: Phases 0 to 3 are written and compile, split into three apps. None of it has run on a device.
 Items marked **unverified** come from memory or secondary sources and must be tested before they are relied on.
+
+## Variants
+
+Decision. Hook, Lite and Shizuku ship as three separate apps until all three are proven on devices. Merging is a later
+step. The split lives in Gradle modules `:app`, `:lite` and `:shizuku`, with one workflow each. See the README.
+
+## Implementation status
+
+| Phase | Written | Where | Still open |
+| --- | --- | --- | --- |
+| 0 Probe | Yes | `tools/probe_command_tier.sh` | Run it on real devices and record the table |
+| 1 Engines | Yes | `Policy.kt`, `Session.engine()`, UI gating | Hook tier untouched, command tier unverified |
+| 2 Superuser | Yes | `CommandEngine`, `WatcherService`, `BootReceiver` | One strategy only, for API 27 to 29, unverified |
+| 3 Shizuku and ADB | Yes | `ExecShizuku.kt`, `ExecAdb.kt` | Not run. Shizuku needs the API artifact. ADB is classic TCP only |
+
+Honest capabilities. On Android 11 and newer no strategy exists, so `Capabilities.NONE` is returned and the UI says no
+command is known to work. On Android 8.1 to 10 the `policy_control` strategy is offered but marked unverified. The
+command tier never hides notch padding, the navigation bar, tap reveal or notification reveal.
+
+Restore rules. `CommandState` is a journal in its own preferences file. It stores the original value before the first
+change. The system is put back when the watcher stops, when the switch is turned off, when the watcher loses its
+backend six checks in a row, at boot when the watcher is off, and when the manager opens with the watcher off.
+It cannot help if power is lost between a change and its journal write.
+
+Run the probe.
+
+```sh
+adb push tools/probe_command_tier.sh /data/local/tmp/probe.sh
+adb shell sh /data/local/tmp/probe.sh
+adb pull /data/local/tmp/probe_result.txt
+```
 
 ## Goal
 

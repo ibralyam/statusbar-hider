@@ -105,6 +105,9 @@ class MainActivity : Activity() {
         session.reloadSelection()
         session.live = RuntimeProbe.live()
         session.snapshot = uiPrefs.loadSnapshot()
+        if (Variant.isCommand && !CommandState(this).enabled && CommandState(this).dirty) {
+            Thread { EngineResolver.restoreIfDirty(applicationContext) }.start()
+        }
 
         setContentView(buildFrame())
         session.addSelectionListener { for (page in pages) page.onSelectionChanged() }
@@ -737,7 +740,17 @@ class MainActivity : Activity() {
         sb.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
         sb.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')
         sb.append("ROM: ").append(Build.DISPLAY).append('\n')
+        sb.append("Variant: ").append(Variant.id).append('\n')
+        sb.append("Engine: ").append(session.engine().tier.id).append('\n')
         sb.append("Backend: ").append(session.controller.mode.id).append('\n')
+        sb.append("Uid: ").append(session.uiPrefs.execUid.takeIf { it >= 0 } ?: "unknown").append('\n')
+        val caps = session.caps
+        sb.append("Capabilities: statusBar=").append(caps.hideStatusBar).append(" notch=").append(caps.notchPadding)
+            .append(" navBar=").append(caps.hideNavigationBar).append(" tap=").append(caps.tapReveal)
+            .append(" notif=").append(caps.notifReveal).append(" verified=").append(caps.verified).append('\n')
+        val cmd = CommandState(this)
+        sb.append("Command watcher: enabled=").append(cmd.enabled).append(" dirty=").append(cmd.dirty)
+            .append(" lastError=").append(cmd.lastError.ifEmpty { "none" }).append('\n')
         sb.append("Settings readable: ").append(session.prefsReadable).append('\n')
         val c = session.config()
         sb.append("Config: cutout=").append(c.forceCutout).append(" padding=").append(c.keepCutoutPadding)

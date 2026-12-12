@@ -35,9 +35,12 @@ internal class ControlSheet(private val s: Session, private val onClosed: () -> 
         val draft = saved.copy()
 
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val caps = s.caps
+        val notchStart = body.childCount
         body.addView(ui.sectionLabel(activity.getString(R.string.na_notch)), ui.params(wrap, wrap, bottom = 6))
         body.addView(toggle(R.string.setting_force_cutout, draft.force) { draft.force = it }, ui.params(match, wrap, bottom = 8))
         body.addView(toggle(R.string.setting_keep_padding, draft.keep) { draft.keep = it })
+        if (!caps.notchPadding) body.removeViews(notchStart, body.childCount - notchStart)
 
         body.addView(ui.sectionLabel(activity.getString(R.string.na_autohide)), ui.params(wrap, wrap, top = 20, bottom = 6))
         val delayLabel = ui.label("", 14f, pal.text)
@@ -78,11 +81,12 @@ internal class ControlSheet(private val s: Session, private val onClosed: () -> 
         dim(draft.watchdog)
         body.addView(delayBox)
 
-        // Tap on the top edge, the touch version of the swipe.
+        val tapStart = body.childCount
         body.addView(toggle(R.string.na_tap, draft.tap) { draft.tap = it }, ui.params(match, wrap, top = 16))
         body.addView(ui.label(activity.getString(R.string.setting_tap_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 4))
+        if (!caps.tapReveal) body.removeViews(tapStart, body.childCount - tapStart)
 
-        // Notification reveal: the options below the switch dim while it is off.
+        val notifStart = body.childCount
         body.addView(ui.sectionLabel(activity.getString(R.string.na_notif)), ui.params(wrap, wrap, top = 20, bottom = 6))
         val notifBox = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         notifBox.addView(toggle(R.string.setting_notif_ongoing, draft.ongoing) { draft.ongoing = it }, ui.params(match, wrap, top = 8))
@@ -121,6 +125,10 @@ internal class ControlSheet(private val s: Session, private val onClosed: () -> 
         dimNotif(draft.notif)
         body.addView(notifBox)
         body.addView(ui.label(activity.getString(R.string.setting_notif_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 8))
+        if (!caps.notifReveal) body.removeViews(notifStart, body.childCount - notifStart)
+        if (!caps.notchPadding || !caps.tapReveal || !caps.notifReveal) {
+            body.addView(ui.label(activity.getString(R.string.cap_limited), 11.5f, pal.textDim), ui.params(match, wrap, top = 16))
+        }
 
         body.addView(ui.label(activity.getString(R.string.na_apply_note), 11.5f, pal.textDim), ui.params(match, wrap, top = 16))
 

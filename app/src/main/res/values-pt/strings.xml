@@ -197,7 +197,6 @@
     <string name="style_haptics">Resposta háptica</string>
     <string name="style_backend">Backend de execução</string>
     <string name="style_backend_soon">Ainda não disponível.</string>
-    <string name="style_backend_note">O Superuser executa reinício, log e sincronização. O Shizuku está planejado e ainda não foi implementado.</string>
     <string name="about_tagline">Oculta a barra de status por app para reduzir o burn-in em telas OLED. Criado como módulo LSPosed e Vector.</string>
     <string name="about_what_title">O que ele faz</string>
     <string name="about_what">Escolha apps na lista. Enquanto um estiver em primeiro plano, a barra de status fica oculta. O conteúdo se estende até a área do notch ou mantém um espaçamento abaixo dela, de forma global ou por app. Deslizar a partir da borda superior, ou tocar nela, mostra a barra por um instante, e ela se oculta de novo após o atraso que você definir.</string>
@@ -384,4 +383,20 @@
     <string name="step4_text">Escolha-os na aba Apps.</string>
     <string name="step5">Forçar parada</string>
     <string name="step5_text">Force a parada de cada app escolhido. As configurações são lidas quando o app inicia.</string>
+    <string name="exec_adb">ADB</string>
+    <string name="engine_hook">Hook</string>
+    <string name="chip_engine">%1$s %2$s</string>
+    <string name="chip_engine_uid">%1$s %2$s uid %3$s</string>
+    <string name="engine_command">Comando</string>
+    <string name="style_engine">Motor</string>
+    <string name="cmd_switch">Executar sem o Vector</string>
+    <string name="cmd_note">Um serviço em segundo plano observa o app em primeiro plano e aplica a política da barra com comandos.</string>
+    <string name="cmd_unverified">Não verificado nesta versão do Android. Execute antes o script de sondagem.</string>
+    <string name="cmd_unsupported">Nenhum comando é conhecido por funcionar nesta versão do Android.</string>
+    <string name="cmd_hook_note">O Vector está ativo, então os hooks trabalham e o modo comando fica desligado.</string>
+    <string name="cap_limited">Algumas opções estão ocultas porque este modo não consegue fazê-las.</string>
+    <string name="watcher_channel">Observador em segundo plano</string>
+    <string name="watcher_title">O StatusBar Hider está em execução</string>
+    <string name="watcher_text">Observando o app em primeiro plano</string>
+    <string name="style_backend_note">Superuser, Shizuku e ADB executam reinício, log e sincronização. O ADB precisa do adbd ouvindo em uma porta local.</string>
 </resources>

@@ -70,6 +70,13 @@ internal class Session(
 
     fun config(): Config = Config.from(prefs)
 
+    fun engine(): PolicyEngine = EngineResolver.resolve(activity, uiPrefs, live != null)
+
+    val caps: Capabilities get() = engine().capabilities
+
+    /** Vector reports the module active, or this is a command build whose watcher is on. */
+    val running: Boolean get() = live != null || (Variant.isCommand && CommandState(activity).enabled)
+
     /** Version name of this build, such as "2.5.0". */
     fun version(): String = try {
         @Suppress("DEPRECATION")
@@ -144,7 +151,9 @@ internal class Session(
         background({ controller.syncRuntime() }) { result ->
             syncing = false
             val value = result.getOrNull()
-            if (value == null) {
+            if (value == null && Variant.isCommand) {
+                ui.toast(if (uiPrefs.execUid >= 0) R.string.runtime_sync_done else R.string.runtime_sync_failed)
+            } else if (value == null) {
                 ui.toast(R.string.runtime_sync_failed)
             } else {
                 uiPrefs.saveSnapshot(value)

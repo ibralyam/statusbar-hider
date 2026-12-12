@@ -153,8 +153,20 @@ internal class UiPrefs(private val context: Context) {
     }
 
     var execMode: ExecMode
-        get() = ExecMode.fromId(sp.getString(K_EXEC_MODE, null))
-        set(value) = sp.edit().putString(K_EXEC_MODE, value.id).apply()
+        get() = ExecMode.fromId(sp.getString(K_EXEC_MODE, null)).takeIf { it in Variant.modes } ?: Variant.defaultMode
+        set(value) {
+            if (value != execMode) sp.edit().remove(K_ROOT).remove(K_UID).apply()
+            sp.edit().putString(K_EXEC_MODE, value.id).apply()
+        }
+
+    /** Uid the active backend runs commands as. Minus one until a probe has answered. */
+    var execUid: Int
+        get() = sp.getInt(K_UID, -1)
+        set(value) = sp.edit().putInt(K_UID, value).apply()
+
+    var adbPort: Int
+        get() = sp.getInt(K_ADB_PORT, AdbExecutor.DEFAULT_PORT)
+        set(value) = sp.edit().putInt(K_ADB_PORT, value.coerceIn(1024, 65535)).apply()
 
     /** Manual text shown when the framework name cannot be read. */
     var manualFramework: String
@@ -223,6 +235,8 @@ internal class UiPrefs(private val context: Context) {
         const val K_LANG = "lang"
         const val K_PULL = "pull_refresh"
         const val K_ROOT = "root_granted"
+        const val K_UID = "exec_uid"
+        const val K_ADB_PORT = "adb_port"
         const val K_UPD_TAG = "upd_tag"
         const val K_UPD_URL = "upd_url"
         const val K_UPD_TIME = "upd_time"

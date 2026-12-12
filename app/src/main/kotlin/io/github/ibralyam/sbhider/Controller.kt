@@ -36,7 +36,22 @@ internal class Controller(private val context: Context, private val uiPrefs: UiP
         }
     }
 
-    fun syncRuntime(): RootSnapshot? = RuntimeProbe.rootSync(context, executor)
+    fun syncRuntime(): RootSnapshot? {
+        val snapshot = if (Variant.isVector) RuntimeProbe.rootSync(context, executor) else null
+        probeUid()
+        return snapshot
+    }
+
+    /** Asks the backend which uid it runs as, so the banner and the log can say so. */
+    fun probeUid(): Int {
+        AdbExecutor.context = context.applicationContext
+        AdbExecutor.port = uiPrefs.adbPort
+        val result = executor.run("id -u")
+        val uid = if (result.ok) result.output.trim().toIntOrNull() ?: -1 else -1
+        uiPrefs.execUid = uid
+        return uid
+    }
+
 
     fun restartSystemUi(): Outcome {
         val result = executor.run(

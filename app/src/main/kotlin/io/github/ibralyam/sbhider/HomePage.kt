@@ -90,7 +90,7 @@ internal class HomePage(private val s: Session) : Page {
         scroll.addView(content, ViewGroup.LayoutParams(match, wrap))
 
         content.addView(buildHero(), ui.params(match, wrap, top = 4, bottom = 12))
-        content.addView(buildEnvCards(), ui.params(match, wrap, bottom = 12))
+        if (Variant.isVector) content.addView(buildEnvCards(), ui.params(match, wrap, bottom = 12))
         content.addView(buildTiles())
         content.addView(buildInfoCard(), ui.params(match, wrap, bottom = 12))
         refreshHero()
@@ -134,7 +134,7 @@ internal class HomePage(private val s: Session) : Page {
     }
 
     /** The timer only runs while the module is active, the screen is on and this tab is shown. */
-    private fun isRunning(): Boolean = started && visible && s.live != null
+    private fun isRunning(): Boolean = started && visible && s.running
 
     private fun syncTimer() {
         handler.removeCallbacks(tick)
@@ -150,7 +150,7 @@ internal class HomePage(private val s: Session) : Page {
 
     /** Counts from boot, because the hooks load at boot. */
     private fun updateTimerText() {
-        if (s.live == null) {
+        if (!s.running) {
             timerText.text = activity.getString(R.string.timer_idle)
             return
         }
@@ -373,7 +373,7 @@ internal class HomePage(private val s: Session) : Page {
     }
 
     private fun refreshHero() {
-        val active = s.live != null
+        val active = s.running
         frame.active = active
         badgeDot.background = ui.circle(if (active) pal.accent else pal.textDim, null)
         badgeText.text = activity.getString(if (active) R.string.hero_active else R.string.hero_inactive)
@@ -382,7 +382,7 @@ internal class HomePage(private val s: Session) : Page {
         timerCaption.text = activity.getString(if (active) R.string.timer_caption_active else R.string.timer_caption_idle)
         chipApps.text = activity.getString(R.string.hero_apps, s.selected.size)
         // The backend is named only once it has really answered, so a refused root shows nothing.
-        chipBackend.text = Environment.modeLabel(activity, s.controller.mode)
+        chipBackend.text = Environment.engineChip(activity, s)
         chipBackend.visibility = if (s.uiPrefs.rootGranted()) View.VISIBLE else View.GONE
         updateTimerText()
     }
@@ -596,7 +596,7 @@ internal class HomePage(private val s: Session) : Page {
             R.string.info_rom to (Build.DISPLAY ?: "?"),
             R.string.info_entry to entry,
             R.string.info_settings to settings,
-            R.string.info_backend to Environment.modeLabel(activity, s.controller.mode),
+            R.string.info_backend to Environment.engineChip(activity, s),
             R.string.info_display to String.format(Locale.US, "%.1f:1 · %s", s.profile.aspect, cutout),
         )
 

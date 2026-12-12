@@ -197,7 +197,6 @@
     <string name="style_haptics">Haptic feedback</string>
     <string name="style_backend">Execution backend</string>
     <string name="style_backend_soon">Not available yet.</string>
-    <string name="style_backend_note">Superuser runs restart, log and sync. Shizuku is planned and not implemented.</string>
     <string name="about_tagline">Hides the status bar per app to reduce OLED burn-in. Built as an LSPosed and Vector module.</string>
     <string name="about_what_title">What it does</string>
     <string name="about_what">Pick apps in the list. While one is in front, the status bar stays hidden. The content either extends into the notch area or keeps padding below it, globally or per app. A swipe from the top edge, or a tap on it, shows the bar briefly, and it hides again after the delay you set.</string>
@@ -384,4 +383,20 @@
     <string name="step4_text">Choose them on the Apps tab.</string>
     <string name="step5">Force stop</string>
     <string name="step5_text">Force stop each selected app. Settings load when an app starts.</string>
+    <string name="exec_adb">ADB</string>
+    <string name="engine_hook">Hook</string>
+    <string name="chip_engine">%1$s %2$s</string>
+    <string name="chip_engine_uid">%1$s %2$s uid %3$s</string>
+    <string name="engine_command">Command</string>
+    <string name="style_engine">Engine</string>
+    <string name="cmd_switch">Run without Vector</string>
+    <string name="cmd_note">A background service watches the app in front and applies the bar policy with commands.</string>
+    <string name="cmd_unverified">Not verified on this Android version. Run the probe script first.</string>
+    <string name="cmd_unsupported">No command is known to work on this Android version.</string>
+    <string name="cmd_hook_note">Vector is active, so hooks do the work and command mode stays off.</string>
+    <string name="cap_limited">Some options are hidden because this mode cannot do them.</string>
+    <string name="watcher_channel">Background watcher</string>
+    <string name="watcher_title">StatusBar Hider is running</string>
+    <string name="watcher_text">Watching the app in front</string>
+    <string name="style_backend_note">Superuser, Shizuku and ADB run restart, log and sync. ADB needs adbd listening on a local port.</string>
 </resources>

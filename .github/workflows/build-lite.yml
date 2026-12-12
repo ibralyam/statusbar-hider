@@ -1,0 +1,37 @@
+name: build-lite
+on:
+  push:
+    tags: ["lite-v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Accept SDK licenses
+        run: yes | $(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1) --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.6.0
+      - name: Build debug APK
+        run: gradle :lite:assembleDebug --no-daemon --console=plain
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp lite/build/outputs/apk/debug/*.apk "out/StatusBarHider-Lite-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StatusBarHider-Lite-debug
+          path: out/*.apk
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/lite-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+          prerelease: true

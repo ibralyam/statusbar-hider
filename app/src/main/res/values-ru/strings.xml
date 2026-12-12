@@ -197,7 +197,6 @@
     <string name="style_haptics">Тактильный отклик</string>
     <string name="style_backend">Бэкенд выполнения</string>
     <string name="style_backend_soon">Пока недоступно.</string>
-    <string name="style_backend_note">Superuser выполняет перезапуск, лог и синхронизацию. Shizuku запланирован, но не реализован.</string>
     <string name="about_tagline">Скрывает строку состояния по приложениям, чтобы снизить выгорание OLED. Модуль для LSPosed и Vector.</string>
     <string name="about_what_title">Что делает</string>
     <string name="about_what">Выберите приложения в списке. Пока одно из них на экране, строка состояния скрыта. Содержимое либо заходит в область выреза, либо сохраняет отступ под ним, глобально или для каждого приложения. Свайп от верхнего края или касание края ненадолго показывает панель, и она снова скрывается через заданную задержку.</string>
@@ -384,4 +383,20 @@
     <string name="step4_text">Выберите их на вкладке «Приложения».</string>
     <string name="step5">Остановите</string>
     <string name="step5_text">Принудительно остановите каждое выбранное приложение. Настройки читаются при запуске приложения.</string>
+    <string name="exec_adb">ADB</string>
+    <string name="engine_hook">Hook</string>
+    <string name="chip_engine">%1$s %2$s</string>
+    <string name="chip_engine_uid">%1$s %2$s uid %3$s</string>
+    <string name="engine_command">Команды</string>
+    <string name="style_engine">Движок</string>
+    <string name="cmd_switch">Работать без Vector</string>
+    <string name="cmd_note">Фоновая служба следит за приложением на экране и применяет правила панели командами.</string>
+    <string name="cmd_unverified">Не проверено на этой версии Android. Сначала запустите скрипт проверки.</string>
+    <string name="cmd_unsupported">Нет команд, которые, как известно, работают на этой версии Android.</string>
+    <string name="cmd_hook_note">Vector активен, поэтому работают хуки, а режим команд выключен.</string>
+    <string name="cap_limited">Часть опций скрыта, так как этот режим их не поддерживает.</string>
+    <string name="watcher_channel">Фоновый наблюдатель</string>
+    <string name="watcher_title">StatusBar Hider работает</string>
+    <string name="watcher_text">Слежение за приложением на экране</string>
+    <string name="style_backend_note">Superuser, Shizuku и ADB выполняют перезапуск, журнал и синхронизацию. ADB требует, чтобы adbd слушал локальный порт.</string>
 </resources>

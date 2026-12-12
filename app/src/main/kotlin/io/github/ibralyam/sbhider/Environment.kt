@@ -189,6 +189,18 @@ internal object Environment {
     fun modeLabel(c: Context, mode: ExecMode): String = when (mode) {
         ExecMode.SU -> c.getString(R.string.exec_su)
         ExecMode.SHIZUKU -> c.getString(R.string.exec_shizuku)
+        ExecMode.ADB -> c.getString(R.string.exec_adb)
+    }
+
+    fun engineLabel(c: Context, tier: Tier): String =
+        c.getString(if (tier == Tier.HOOK) R.string.engine_hook else R.string.engine_command)
+
+    /** Engine, backend and uid for the banner. The uid is left out until a probe has answered. */
+    fun engineChip(c: Context, s: Session): String {
+        val engine = engineLabel(c, s.engine().tier)
+        val backend = modeLabel(c, s.controller.mode)
+        val uid = s.uiPrefs.execUid
+        return if (uid >= 0) c.getString(R.string.chip_engine_uid, engine, backend, uid) else c.getString(R.string.chip_engine, engine, backend)
     }
 
     /** Sorted labels, shortened to [limit] with a "+N more" tail. */

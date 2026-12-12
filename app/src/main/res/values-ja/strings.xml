@@ -197,7 +197,6 @@
     <string name="style_haptics">触覚フィードバック</string>
     <string name="style_backend">実行バックエンド</string>
     <string name="style_backend_soon">まだ利用できません。</string>
-    <string name="style_backend_note">再起動、ログ、同期は Superuser で実行します。Shizuku は計画中で未実装です。</string>
     <string name="about_tagline">アプリごとにステータスバーを隠し、OLED の焼き付きを軽減します。LSPosed と Vector のモジュールとして作られています。</string>
     <string name="about_what_title">できること</string>
     <string name="about_what">リストからアプリを選びます。選んだアプリが前面にある間、ステータスバーは非表示になります。コンテンツはノッチ領域まで広がるか、その下に余白を残します。全体設定もアプリごとの設定も可能です。画面上端をスワイプまたはタップすると一時的にバーが表示され、設定した時間が経つと再び隠れます。</string>
@@ -384,4 +383,20 @@
     <string name="step4_text">アプリタブで選びます。</string>
     <string name="step5">強制停止</string>
     <string name="step5_text">選んだアプリをそれぞれ強制停止します。設定はアプリの起動時に読み込まれます。</string>
+    <string name="exec_adb">ADB</string>
+    <string name="engine_hook">Hook</string>
+    <string name="chip_engine">%1$s %2$s</string>
+    <string name="chip_engine_uid">%1$s %2$s uid %3$s</string>
+    <string name="engine_command">コマンド</string>
+    <string name="style_engine">エンジン</string>
+    <string name="cmd_switch">Vector なしで実行</string>
+    <string name="cmd_note">バックグラウンドサービスが前面のアプリを監視し、コマンドでバーの設定を適用します。</string>
+    <string name="cmd_unverified">この Android バージョンでは未確認です。先にプローブスクリプトを実行してください。</string>
+    <string name="cmd_unsupported">この Android バージョンで動作するコマンドは確認されていません。</string>
+    <string name="cmd_hook_note">Vector が有効なため、フックが動作し、コマンドモードはオフのままです。</string>
+    <string name="cap_limited">このモードでは実行できないため、一部の項目を非表示にしています。</string>
+    <string name="watcher_channel">バックグラウンド監視</string>
+    <string name="watcher_title">StatusBar Hider を実行中</string>
+    <string name="watcher_text">前面のアプリを監視中</string>
+    <string name="style_backend_note">Superuser、Shizuku、ADB が再起動、ログ、同期を実行します。ADB にはローカルポートで待ち受ける adbd が必要です。</string>
 </resources>

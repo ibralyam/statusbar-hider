@@ -53,6 +53,8 @@ internal class StylePage(private val s: Session) {
     }
 
     companion object {
+        private const val REQ_SHIZUKU = 7101
+        private const val REQ_NOTIF = 7102
         const val FLAG_REOPEN = "reopen_style"
         const val SEC_COLORS = "st_colors"
         const val SEC_BANNER = "st_banner"
@@ -319,22 +321,62 @@ internal class StylePage(private val s: Session) {
 
         body.addView(ui.sectionLabel(activity.getString(R.string.style_backend)), ui.params(wrap, wrap, top = 16, bottom = 8))
         val chips = LinearLayout(activity)
-        for (mode in ExecMode.values()) {
-            val label = Environment.modeLabel(activity, mode) +
-                if (mode.implemented) "" else " · " + activity.getString(R.string.soon)
-            val chip: TextView = ui.chip(label, prefs.execMode == mode) {
-                if (mode.implemented && prefs.execMode != mode) {
+        for (mode in Variant.modes) {
+            val chip: TextView = ui.chip(Environment.modeLabel(activity, mode), prefs.execMode == mode) {
+                if (prefs.execMode != mode) {
                     prefs.execMode = mode
+                    if (mode == ExecMode.SHIZUKU) ShizukuExecutor.requestPermission(activity, REQ_SHIZUKU)
                     recreateKeepingSheet()
-                } else if (!mode.implemented) {
-                    ui.toast(R.string.style_backend_soon)
                 }
             }
-            if (!mode.implemented) chip.alpha = 0.45f
             chips.addView(chip, ui.params(wrap, wrap, right = 8))
         }
         body.addView(chips)
         body.addView(ui.label(activity.getString(R.string.style_backend_note), 11f, pal.textDim), ui.params(match, wrap, top = 8))
+        if (Variant.isCommand) body.addView(commandBody(), ui.params(match, wrap))
         return body
+    }
+
+    private fun commandBody(): View {
+        val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val engine = s.engine()
+        box.addView(ui.sectionLabel(activity.getString(R.string.style_engine)), ui.params(wrap, wrap, top = 16, bottom = 8))
+        box.addView(ui.label(Environment.engineChip(activity, s), 13f, pal.text))
+        if (engine.tier == Tier.HOOK) {
+            box.addView(ui.label(activity.getString(R.string.cmd_hook_note), 11f, pal.textDim), ui.params(match, wrap, top = 6))
+            return box
+        }
+        val caps = engine.capabilities
+        val state = CommandState(activity)
+        val on = Switch(activity).apply {
+            text = activity.getString(R.string.cmd_switch)
+            setTextColor(pal.text)
+            isChecked = state.enabled
+            isEnabled = caps.hideStatusBar
+            ui.tint(this)
+            setOnCheckedChangeListener { v, checked ->
+                ui.haptic(v, strong = true)
+                if (checked) {
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        activity.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+                    }
+                    state.enabled = true
+                    WatcherService.start(activity)
+                } else {
+                    Thread { WatcherService.stop(activity) }.start()
+                }
+            }
+        }
+        box.addView(on, ui.params(match, wrap, top = 10))
+        val note = when {
+            !caps.hideStatusBar -> R.string.cmd_unsupported
+            !caps.verified -> R.string.cmd_unverified
+            else -> R.string.cmd_note
+        }
+        box.addView(ui.label(activity.getString(note), 11f, pal.textDim), ui.params(match, wrap, top = 6))
+        if (state.lastError.isNotEmpty()) {
+            box.addView(ui.label(state.lastError, 11f, pal.textDim), ui.params(match, wrap, top = 4))
+        }
+        return box
     }
 }

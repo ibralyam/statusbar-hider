@@ -386,6 +386,7 @@ internal class AppsPage(private val s: Session) : Page {
                 updateCount()
                 s.notifySelection()
             }
+            fs.visibility = if (s.caps.hideNavigationBar) View.VISIBLE else View.GONE
             card.addView(fs, ui.params(ui.dp(34), ui.dp(34), right = 6))
 
             val mark = FrameLayout(activity)
@@ -423,6 +424,8 @@ internal class AppsPage(private val s: Session) : Page {
         val cutoutKey = Prefs.OV_CUTOUT_PREFIX + item.pkg
         val paddingKey = Prefs.OV_PADDING_PREFIX + item.pkg
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val caps = s.caps
+        val notchStart = body.childCount
         body.addView(ui.label(activity.getString(R.string.ov_cutout_label), 13f, pal.textDim))
         val cutout = overrideSpinner(cutoutKey)
         body.addView(cutout)
@@ -430,6 +433,8 @@ internal class AppsPage(private val s: Session) : Page {
         val padding = overrideSpinner(paddingKey)
         body.addView(padding)
         body.addView(ui.label(activity.getString(R.string.ov_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 12))
+        if (!caps.notchPadding) body.removeViews(notchStart, body.childCount - notchStart)
+        val navStart = body.childCount
         // Staged like the spinners: nothing changes until Save.
         val fullSwitch = android.widget.Switch(activity).apply {
             text = activity.getString(R.string.fullscreen_force)
@@ -438,6 +443,7 @@ internal class AppsPage(private val s: Session) : Page {
         }
         body.addView(fullSwitch, ui.params(match, wrap, top = 16))
         body.addView(ui.label(activity.getString(R.string.fullscreen_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 4))
+        if (!caps.hideNavigationBar) body.removeViews(navStart, body.childCount - navStart)
 
         s.dialog()
             .title(item.label)

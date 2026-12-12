@@ -197,7 +197,6 @@
     <string name="style_haptics">触感反馈</string>
     <string name="style_backend">执行后端</string>
     <string name="style_backend_soon">暂不可用。</string>
-    <string name="style_backend_note">超级用户用于执行重启、日志和同步。Shizuku 已在计划中，尚未实现。</string>
     <string name="about_tagline">按应用隐藏状态栏，减少 OLED 烧屏。以 LSPosed 和 Vector 模块形式构建。</string>
     <string name="about_what_title">功能介绍</string>
     <string name="about_what">在列表中选择应用。选中的应用位于前台时，状态栏会保持隐藏。内容可延伸到刘海区域，或在其下方保留边距，可全局设置或按应用设置。从顶部边缘滑动或点按，可短暂显示状态栏，并在你设置的延迟后再次隐藏。</string>
@@ -384,4 +383,20 @@
     <string name="step4_text">在“应用”标签页中选择。</string>
     <string name="step5">强制停止</string>
     <string name="step5_text">强制停止每个已选应用。设置会在应用启动时加载。</string>
+    <string name="exec_adb">ADB</string>
+    <string name="engine_hook">Hook</string>
+    <string name="chip_engine">%1$s %2$s</string>
+    <string name="chip_engine_uid">%1$s %2$s uid %3$s</string>
+    <string name="engine_command">命令</string>
+    <string name="style_engine">引擎</string>
+    <string name="cmd_switch">不使用 Vector 运行</string>
+    <string name="cmd_note">后台服务监视前台应用,并通过命令应用状态栏策略。</string>
+    <string name="cmd_unverified">尚未在此 Android 版本验证。请先运行探测脚本。</string>
+    <string name="cmd_unsupported">目前没有已知可在此 Android 版本使用的命令。</string>
+    <string name="cmd_hook_note">Vector 已启用,由 Hook 负责,命令模式保持关闭。</string>
+    <string name="cap_limited">部分选项已隐藏,因为此模式无法实现。</string>
+    <string name="watcher_channel">后台监视器</string>
+    <string name="watcher_title">StatusBar Hider 正在运行</string>
+    <string name="watcher_text">正在监视前台应用</string>
+    <string name="style_backend_note">Superuser、Shizuku 和 ADB 可执行重启、日志和同步。ADB 需要 adbd 在本地端口监听。</string>
 </resources>

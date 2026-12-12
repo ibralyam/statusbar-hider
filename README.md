@@ -356,11 +356,68 @@ Long-press **Save log** for two actions. **Pause module logging** sets `logging=
 stops writing, and apps pick it up when they restart (system_server within about 2 seconds). The button dims while
 logging is paused. **Clear logs** empties logcat and the files in `/data/adb/lspd/log/`, after a confirmation.
 
-## Roadmap
+## Variants
 
-Planned tiers beyond the Vector hook build: superuser only without Vector, and non-root through Shizuku or wireless ADB.
-The plan, the phases and the open questions are in [docs/ROADMAP.md](docs/ROADMAP.md). It is a plan only. No code for
-it exists yet, and the command mechanisms it lists are unverified.
+Three apps are built from the same sources. They are separate on purpose. Each can be installed next to the others,
+and a bug in one cannot break another. They may be merged later, once all three are proven on devices.
+
+| Variant | Module | Package | Needs | Workflow |
+| --- | --- | --- | --- | --- |
+| Vector | `:app` | `io.github.ibralyam.sbhider` | Root, Zygisk, Vector | `build.yml` |
+| Lite | `:lite` | `io.github.ibralyam.sbhider.lite` | Root only, any root manager | `build-lite.yml` |
+| Shizuku | `:shizuku` | `io.github.ibralyam.sbhider.shizuku` | Shizuku, or adbd on a local port | `build-shizuku.yml` |
+
+`BuildConfig.VARIANT` and `Variant.kt` choose the behavior. The Vector build always uses hooks and its sources and
+manifest are unchanged apart from that field. Lite and Shizuku always use the command engine, carry no Xposed metadata
+and no hook entry, and add the watcher service and boot receiver. The Shizuku artifacts are a dependency of `:shizuku`
+only, so the Vector and Lite builds never resolve them.
+
+Build locally or in CI.
+
+```sh
+gradle :app:assembleDebug
+gradle :lite:assembleDebug
+gradle :shizuku:assembleDebug
+```
+
+Release by pushing a tag. `lite-v2.5.0` runs `build-lite.yml` and `shizuku-v2.5.0` runs `build-shizuku.yml`. Both
+publish a prerelease with the APK. The Vector workflow is untouched. Pre-releases are skipped by the update check.
+
+## Command tier
+
+Phases 0 to 3 of [docs/ROADMAP.md](docs/ROADMAP.md) are written and compile. They have not run on a device.
+
+| Part | File |
+| --- | --- |
+| Capabilities, engines, strategy, journal | `Policy.kt` |
+| Backends | `Exec.kt` (Superuser), `ExecShizuku.kt`, `ExecAdb.kt` |
+| Foreground watcher and boot receiver | `WatcherService.kt` |
+| Probe script | `tools/probe_command_tier.sh` |
+
+```kotlin
+internal interface PolicyEngine {
+    val tier: Tier
+    val capabilities: Capabilities
+    fun onForeground(pkg: String?, config: Config): ExecResult
+    fun clear(): ExecResult
+    fun foreground(): String?
+}
+```
+
+The UI hides options the active engine cannot do. The banner and the log export name the variant, engine, backend
+and uid. Run the probe on each Android version first.
+
+```sh
+adb push tools/probe_command_tier.sh /data/local/tmp/probe.sh
+adb shell sh /data/local/tmp/probe.sh
+adb pull /data/local/tmp/probe_result.txt
+```
+
+Limits. The Shizuku coordinates `dev.rikka.shizuku:api` and `provider` 13.1.5 could not be resolved in the sandbox.
+The modules share sources through `java.srcDir("../app/src/main/kotlin")`, which was not run through Gradle either.
+ADB talks to adbd over classic TCP, so run `adb tcpip 5555` once from a computer. Wireless debugging over TLS is
+not implemented. On Android 11 and newer no command is known to hide the bar, so command variants report no
+capabilities there. The Lite and Shizuku update check still reads the repository's latest release.
 
 ## Known limits
 

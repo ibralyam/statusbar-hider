@@ -19,7 +19,7 @@ internal enum class LauncherIcon(val alias: String, val enabledInManifest: Boole
 internal object LauncherIcons {
 
     private fun component(context: Context, icon: LauncherIcon) =
-        ComponentName(context.packageName, context.packageName + icon.alias)
+        ComponentName(context.packageName, Prefs.MODULE_PKG + icon.alias)
 
     fun isEnabled(context: Context, icon: LauncherIcon): Boolean =
         when (context.packageManager.getComponentEnabledSetting(component(context, icon))) {

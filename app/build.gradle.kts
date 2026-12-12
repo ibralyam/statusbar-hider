@@ -13,12 +13,17 @@ android {
     namespace = "io.github.ibralyam.sbhider"
     compileSdk = 37
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "io.github.ibralyam.sbhider"
         minSdk = 27
         targetSdk = 37
         versionCode = 7
         versionName = "2.5.0"
+        buildConfigField("String", "VARIANT", "\"vector\"")
     }
 
     signingConfigs {

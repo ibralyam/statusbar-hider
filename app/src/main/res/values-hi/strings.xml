@@ -197,7 +197,6 @@
     <string name="style_haptics">हैप्टिक फ़ीडबैक</string>
     <string name="style_backend">एक्ज़ीक्यूशन बैकएंड</string>
     <string name="style_backend_soon">अभी उपलब्ध नहीं।</string>
-    <string name="style_backend_note">Superuser रीस्टार्ट, लॉग और सिंक चलाता है। Shizuku प्रस्तावित है, अभी लागू नहीं है।</string>
     <string name="about_tagline">OLED बर्न-इन घटाने के लिए ऐप के अनुसार स्टेटस बार छिपाता है। LSPosed और Vector मॉड्यूल के रूप में बनाया गया।</string>
     <string name="about_what_title">यह क्या करता है</string>
     <string name="about_what">सूची में से ऐप चुनें। जब कोई चुना हुआ ऐप सामने हो, तो स्टेटस बार छिपी रहती है। कंटेंट या तो नॉच वाले हिस्से तक फैलता है या उसके नीचे पैडिंग रखता है, सभी ऐप के लिए या हर ऐप के लिए अलग। ऊपरी किनारे से स्वाइप करने या उस पर टैप करने से बार कुछ देर के लिए दिखती है, और आपके सेट किए गए समय के बाद फिर छिप जाती है।</string>
@@ -384,4 +383,20 @@
     <string name="step4_text">उन्हें ऐप्स टैब में चुनें।</string>
     <string name="step5">फ़ोर्स स्टॉप</string>
     <string name="step5_text">चुने हुए हर ऐप को फ़ोर्स स्टॉप करें। ऐप शुरू होने पर सेटिंग लोड होती हैं।</string>
+    <string name="exec_adb">ADB</string>
+    <string name="engine_hook">Hook</string>
+    <string name="chip_engine">%1$s %2$s</string>
+    <string name="chip_engine_uid">%1$s %2$s uid %3$s</string>
+    <string name="engine_command">कमांड</string>
+    <string name="style_engine">इंजन</string>
+    <string name="cmd_switch">Vector के बिना चलाएँ</string>
+    <string name="cmd_note">बैकग्राउंड सेवा सामने के ऐप पर नज़र रखती है और कमांड से बार की नीति लागू करती है।</string>
+    <string name="cmd_unverified">इस Android संस्करण पर सत्यापित नहीं है। पहले प्रोब स्क्रिप्ट चलाएँ।</string>
+    <string name="cmd_unsupported">इस Android संस्करण पर कोई कमांड काम करता नहीं जाना गया है।</string>
+    <string name="cmd_hook_note">Vector सक्रिय है, इसलिए हुक काम करते हैं और कमांड मोड बंद रहता है।</string>
+    <string name="cap_limited">कुछ विकल्प छिपे हैं क्योंकि यह मोड उन्हें नहीं कर सकता।</string>
+    <string name="watcher_channel">बैकग्राउंड निगरानी</string>
+    <string name="watcher_title">StatusBar Hider चल रहा है</string>
+    <string name="watcher_text">सामने के ऐप पर नज़र</string>
+    <string name="style_backend_note">Superuser, Shizuku और ADB रीस्टार्ट, लॉग और सिंक चलाते हैं। ADB को स्थानीय पोर्ट पर सुनता adbd चाहिए।</string>
 </resources>

@@ -197,7 +197,6 @@
     <string name="style_haptics">الاهتزاز اللمسي</string>
     <string name="style_backend">واجهة التنفيذ الخلفية</string>
     <string name="style_backend_soon">غير متاحة بعد.</string>
-    <string name="style_backend_note">Superuser ينفّذ إعادة التشغيل والسجل والمزامنة. Shizuku مخطط له وغير منفّذ.</string>
     <string name="about_tagline">يخفي شريط الحالة لكل تطبيق لتقليل احتراق OLED. مبني كوحدة LSPosed وVector.</string>
     <string name="about_what_title">ماذا يفعل</string>
     <string name="about_what">اختر التطبيقات من القائمة. أثناء وجود أحدها في المقدمة يبقى شريط الحالة مخفيًا. يمتد المحتوى إلى منطقة النتوء أو يحافظ على مسافة أسفلها، بشكل عام أو لكل تطبيق. التمرير من الحافة العلوية أو النقر عليها يُظهر الشريط لفترة وجيزة، ثم يختفي مجددًا بعد المهلة التي حددتها.</string>
@@ -384,4 +383,20 @@
     <string name="step4_text">اخترها من تبويب التطبيقات.</string>
     <string name="step5">إيقاف إجباري</string>
     <string name="step5_text">أوقف كل تطبيق محدد إجباريًا. تُحمّل الإعدادات عند بدء التطبيق.</string>
+    <string name="exec_adb">ADB</string>
+    <string name="engine_hook">Hook</string>
+    <string name="chip_engine">%1$s %2$s</string>
+    <string name="chip_engine_uid">%1$s %2$s uid %3$s</string>
+    <string name="engine_command">الأوامر</string>
+    <string name="style_engine">المحرك</string>
+    <string name="cmd_switch">التشغيل بدون Vector</string>
+    <string name="cmd_note">خدمة في الخلفية تراقب التطبيق الأمامي وتطبق سياسة الشريط بالأوامر.</string>
+    <string name="cmd_unverified">لم يتم التحقق منه في إصدار أندرويد هذا. شغّل سكربت الفحص أولًا.</string>
+    <string name="cmd_unsupported">لا يُعرف أي أمر يعمل في إصدار أندرويد هذا.</string>
+    <string name="cmd_hook_note">Vector نشط، لذا تعمل الـ hooks ويبقى وضع الأوامر متوقفًا.</string>
+    <string name="cap_limited">بعض الخيارات مخفية لأن هذا الوضع لا يستطيع تنفيذها.</string>
+    <string name="watcher_channel">مراقب الخلفية</string>
+    <string name="watcher_title">StatusBar Hider قيد التشغيل</string>
+    <string name="watcher_text">مراقبة التطبيق الأمامي</string>
+    <string name="style_backend_note">يشغّل Superuser وShizuku وADB إعادة التشغيل والسجل والمزامنة. يحتاج ADB إلى adbd يستمع على منفذ محلي.</string>
 </resources>

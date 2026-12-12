@@ -19,4 +19,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "StatusBarHider"
-include(":app")
+include(":app", ":lite", ":shizuku")
