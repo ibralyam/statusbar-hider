@@ -24,6 +24,10 @@
             android:exported="true"
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
+        <activity
+            android:name=".CrashActivity"
+            android:exported="false" />
+
         <service
             android:name=".WatcherService"
             android:exported="false"

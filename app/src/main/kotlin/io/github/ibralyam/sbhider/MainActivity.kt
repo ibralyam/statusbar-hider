@@ -78,13 +78,22 @@ class MainActivity : Activity() {
 
     private val tabNames = intArrayOf(R.string.nav_home, R.string.nav_apps)
 
+    private var halted = false
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(Locales.wrap(newBase))
+        if (Variant.isCommand) CrashGuard.install(newBase)
     }
 
     @Suppress("DEPRECATION", "WorldReadableFiles")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Variant.isCommand && CrashGuard.pending(this) != null) {
+            halted = true
+            startActivity(Intent(this, CrashActivity::class.java))
+            finish()
+            return
+        }
         val uiPrefs = UiPrefs(this)
         ui = Ui(this, uiPrefs.palette(), uiPrefs)
         menu = BubbleMenu(ui)
@@ -486,11 +495,16 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        if (halted) return
         for (page in pages) page.onStart()
         pages[tab].onVisible(true)
     }
 
     override fun onStop() {
+        if (halted) {
+            super.onStop()
+            return
+        }
         pages[tab].onVisible(false)
         finishSwap()
         menu.dismiss()
@@ -500,6 +514,10 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (halted) {
+            super.onDestroy()
+            return
+        }
         finishSwap()
         for (page in pages) page.onDestroy()
         dialogs.release()

@@ -414,7 +414,7 @@ adb pull /data/local/tmp/probe_result.txt
 ```
 
 Limits. The Shizuku coordinates `dev.rikka.shizuku:api` and `provider` 13.1.5 could not be resolved in the sandbox.
-The modules share sources through `java.srcDir("../app/src/main/kotlin")`, which was not run through Gradle either.
+The modules share sources through the symlinks `lite/src/main/kotlin` and `shizuku/src/main/kotlin`, which point at `app/src/main/kotlin`. A `java.srcDir` was tried first and produced APKs without code. Keep the symlinks when copying the repo, and on Windows enable `git config core.symlinks true`. Each workflow fails if the APK has no `MainActivity`.
 ADB talks to adbd over classic TCP, so run `adb tcpip 5555` once from a computer. Wireless debugging over TLS is
 not implemented. On Android 11 and newer no command is known to hide the bar, so command variants report no
 capabilities there. The Lite and Shizuku update check still reads the repository's latest release.

@@ -30,7 +30,6 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.srcDir("../app/src/main/kotlin")
             res.srcDir("../app/src/main/res")
         }
     }

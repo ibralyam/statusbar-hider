@@ -25,6 +25,8 @@ jobs:
         run: |
           mkdir -p out
           cp shizuku/build/outputs/apk/debug/*.apk "out/StatusBarHider-Shizuku-debug.apk"
+      - name: Verify the APK holds the app code
+        run: unzip -p out/*.apk 'classes*.dex' | grep -aq 'io/github/ibralyam/sbhider/MainActivity'
       - uses: actions/upload-artifact@v4
         with:
           name: StatusBarHider-Shizuku-debug
