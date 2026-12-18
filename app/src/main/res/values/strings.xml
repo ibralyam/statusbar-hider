@@ -399,4 +399,9 @@
     <string name="watcher_title">StatusBar Hider is running</string>
     <string name="watcher_text">Watching the app in front</string>
     <string name="style_backend_note">Superuser, Shizuku and ADB run restart, log and sync. ADB needs adbd listening on a local port.</string>
+    <string name="edge_force">Edge to edge</string>
+    <string name="edge_note">Draws the app behind the status and navigation bars, and makes the bars transparent. Apps that already handle insets look the same. The app must be in Vector scope.</string>
+    <string name="tag_edge">Edge</string>
+    <string name="feat7">Edge to edge</string>
+    <string name="feat7_text">Per app. Draw the app behind transparent system bars.</string>
 </resources>
