@@ -104,8 +104,11 @@ internal class Session(
         // Force-fullscreen only makes sense for selected apps, so deselecting also clears it.
         val fullscreen = HashSet(prefs.getStringSet(Prefs.KEY_FULLSCREEN, emptySet()) ?: emptySet())
         val trimmed = fullscreen.filter { it in selected }.toSet()
+        val edge = HashSet(prefs.getStringSet(Prefs.KEY_EDGE, emptySet()) ?: emptySet())
+        val edgeTrimmed = edge.filter { it in selected }.toSet()
         val editor = prefs.edit().putStringSet(Prefs.KEY_TARGETS, HashSet(selected))
         if (trimmed.size != fullscreen.size) editor.putStringSet(Prefs.KEY_FULLSCREEN, trimmed)
+        if (edgeTrimmed.size != edge.size) editor.putStringSet(Prefs.KEY_EDGE, edgeTrimmed)
         editor.apply()
     }
 
@@ -125,6 +128,24 @@ internal class Session(
             set.remove(pkg)
         }
         prefs.edit().putStringSet(Prefs.KEY_FULLSCREEN, set).apply()
+    }
+
+    fun isEdge(pkg: String): Boolean =
+        pkg in (prefs.getStringSet(Prefs.KEY_EDGE, emptySet()) ?: emptySet())
+
+    /** Turns edge to edge on or off for an app. Turning it on also selects the app. */
+    fun setEdge(pkg: String, on: Boolean) {
+        val set = HashSet(prefs.getStringSet(Prefs.KEY_EDGE, emptySet()) ?: emptySet())
+        if (on) {
+            set.add(pkg)
+            if (selected.add(pkg)) {
+                prefs.edit().putStringSet(Prefs.KEY_TARGETS, HashSet(selected)).putStringSet(Prefs.KEY_EDGE, set).apply()
+                return
+            }
+        } else {
+            set.remove(pkg)
+        }
+        prefs.edit().putStringSet(Prefs.KEY_EDGE, set).apply()
     }
 
     fun reloadSelection() {
