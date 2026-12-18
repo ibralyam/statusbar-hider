@@ -65,6 +65,7 @@ internal object AppProcessHooks {
             step("insetsShow") { InsetsHooks.hookShow(engine, fullscreen) }
             step("behavior") { InsetsHooks.hookBehavior(engine) }
         }
+        if (config.edgeFor(pkg)) step("edgeToEdge") { EdgeToEdge.install(engine) }
         step("lifecycle") { hookActivityLifecycle(engine, fullscreen) }
         step("legacyFlags") { hookLegacyFlags(engine, fullscreen) }
         if (sdk >= API_R && config.tapReveal) {
@@ -77,7 +78,7 @@ internal object AppProcessHooks {
             step("cutoutPadding") { InsetsHooks.hookCutoutPadding(engine) }
         }
 
-        SbLog.i("$pkg api=$sdk engine=${engine.name} cutout=$forceCutout padding=$keepPadding fullscreen=$fullscreen:$report")
+        SbLog.i("$pkg api=$sdk engine=${engine.name} cutout=$forceCutout padding=$keepPadding fullscreen=$fullscreen edge=${config.edgeFor(pkg)}:$report")
     }
 
     /**
@@ -135,6 +136,7 @@ internal object AppProcessHooks {
     }
 
     private fun enforce(activity: Activity, fullscreen: Boolean) {
+        EdgeToEdge.apply(activity)
         // During a notification reveal the bar stays until the timer hides it.
         if (NotifReveal.active) return
         try {
