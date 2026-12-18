@@ -33,6 +33,7 @@ internal object BackupManager {
 
         root.put("targets", JSONArray(config.targets.sorted()))
         root.put("fullscreen", JSONArray(config.fullscreen.filter { it in config.targets }.sorted()))
+        root.put("edge", JSONArray(config.edge.filter { it in config.targets }.sorted()))
 
         val overrides = JSONObject()
         for (pkg in config.overridePackages().sorted()) {
@@ -79,6 +80,16 @@ internal object BackupManager {
             }
         }
 
+        val edge = LinkedHashSet<String>()
+        val edgeArray = root.optJSONArray("edge")
+        if (edgeArray != null) {
+            for (i in 0 until edgeArray.length()) {
+                if (edgeArray.isNull(i)) continue
+                val name = edgeArray.optString(i, "")
+                if (name in targets) edge.add(name)
+            }
+        }
+
         val settings = root.optJSONObject("settings")
         val delay = (settings?.optLong(Prefs.KEY_AUTOHIDE_MS, Prefs.DEFAULT_AUTOHIDE_MS)
             ?: Prefs.DEFAULT_AUTOHIDE_MS).coerceIn(Prefs.MIN_AUTOHIDE_MS, Prefs.MAX_AUTOHIDE_MS)
@@ -91,6 +102,7 @@ internal object BackupManager {
         }
         editor.putStringSet(Prefs.KEY_TARGETS, targets)
         editor.putStringSet(Prefs.KEY_FULLSCREEN, fullscreen)
+        editor.putStringSet(Prefs.KEY_EDGE, edge)
         editor.putBoolean(Prefs.KEY_FORCE_CUTOUT, settings?.optBoolean(Prefs.KEY_FORCE_CUTOUT, true) ?: true)
         editor.putBoolean(
             Prefs.KEY_KEEP_CUTOUT_PADDING,

@@ -340,6 +340,7 @@ internal class AppsPage(private val s: Session) : Page {
                 if (item.system) tags.add(activity.getString(R.string.tag_system))
                 if (hasOverride(item.pkg)) tags.add(activity.getString(R.string.tag_custom))
                 if (full) tags.add(activity.getString(R.string.tag_fullscreen))
+                if (on && s.isEdge(item.pkg)) tags.add(activity.getString(R.string.tag_edge))
             }
             holder.sub.text = tags.joinToString(" · ")
             ui.tech(holder.sub)
@@ -444,6 +445,15 @@ internal class AppsPage(private val s: Session) : Page {
         body.addView(fullSwitch, ui.params(match, wrap, top = 16))
         body.addView(ui.label(activity.getString(R.string.fullscreen_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 4))
         if (!caps.hideNavigationBar) body.removeViews(navStart, body.childCount - navStart)
+        val edgeStart = body.childCount
+        val edgeSwitch = android.widget.Switch(activity).apply {
+            text = activity.getString(R.string.edge_force)
+            setTextColor(pal.text)
+            isChecked = s.isEdge(item.pkg) && item.pkg in s.selected
+        }
+        body.addView(edgeSwitch, ui.params(match, wrap, top = 16))
+        body.addView(ui.label(activity.getString(R.string.edge_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 4))
+        if (!caps.edgeToEdge) body.removeViews(edgeStart, body.childCount - edgeStart)
 
         s.dialog()
             .title(item.label)
@@ -454,6 +464,7 @@ internal class AppsPage(private val s: Session) : Page {
                 write(editor, paddingKey, padding.selectedItemPosition)
                 editor.apply()
                 s.setFullscreen(item.pkg, fullSwitch.isChecked)
+                s.setEdge(item.pkg, edgeSwitch.isChecked)
                 adapter.notifyDataSetChanged()
                 updateCount()
                 s.notifySelection()
@@ -461,6 +472,7 @@ internal class AppsPage(private val s: Session) : Page {
             .neutral(R.string.reset) {
                 s.prefs.edit().remove(cutoutKey).remove(paddingKey).apply()
                 s.setFullscreen(item.pkg, false)
+                s.setEdge(item.pkg, false)
                 adapter.notifyDataSetChanged()
                 updateCount()
                 s.notifySelection()

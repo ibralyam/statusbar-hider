@@ -12,9 +12,10 @@ internal data class Capabilities(
     val tapReveal: Boolean,
     val notifReveal: Boolean,
     val verified: Boolean,
+    val edgeToEdge: Boolean = false,
 ) {
     companion object {
-        val FULL = Capabilities(true, true, true, true, true, true)
+        val FULL = Capabilities(true, true, true, true, true, true, edgeToEdge = true)
         val NONE = Capabilities(false, false, false, false, false, true)
     }
 }
