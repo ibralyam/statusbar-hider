@@ -33,6 +33,7 @@ root and a Vector / LSPosed setup, for example Zygisk Next.
 | L4 | App | `View.setSystemUiVisibility` | Adds the legacy fullscreen and sticky immersive flags. With the navigation bar option it also adds `HIDE_NAVIGATION` and the `LAYOUT_*` flags. |
 | L5 | App (API 30+) | `WindowInsets.getInsets` | While the status bar is hidden, reports the notch height as the top inset so apps keep their top buttons below the camera hole. |
 | L6 | system_server (API 30+) | `InsetsPolicy.showTransient` | Hides the transient bars after your chosen delay, only when the focused app is a selected app. |
+| E1 | App | `Window.setStatusBarColor`, `setNavigationBarColor`, `setDecorFitsSystemWindows`, `set*BarContrastEnforced` | Per app edge to edge. Lays the app out behind the status and navigation bars and makes them transparent. Stops the app from turning them opaque again. Applied with L3. |
 | T1 | App (API 30+) | `Activity.dispatchTouchEvent` | A single tap in the top strip shows the bar for the auto-hide delay. Moves in the strip count as a swipe and show nothing. |
 | N1 | system_server (API 30+) | `NotificationManagerService.enqueueNotificationInternal` | Sees a new notification and sends a protected broadcast to the selected apps. Never changes or blocks the notification. |
 | N2 | App (API 30+) | `Activity.onResume`, `onPause` | While a selected app is on screen it listens for that broadcast, shows the bar, and hides it again after the delay. |
@@ -96,6 +97,26 @@ val blocked = WindowInsets.Type.statusBars() or
 
 L6 needs no change: it already hides every transient bar for a selected app, navigation included. Some ROMs ignore
 a hidden navigation bar (three-button mode on some OEM skins, gesture hints). That is why this is best effort.
+
+### Edge to edge (per app)
+
+Draws an app behind the status and navigation bars, with transparent bars, like the edge to edge pictures in the Android
+documentation. Switch it on in the long-press dialog of an app. Turning it on also selects the app.
+
+```kotlin
+window.addFlags(FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+window.clearFlags(FLAG_TRANSLUCENT_STATUS or FLAG_TRANSLUCENT_NAVIGATION)
+window.statusBarColor = Color.TRANSPARENT
+window.navigationBarColor = Color.TRANSPARENT
+window.isNavigationBarContrastEnforced = false
+window.setDecorFitsSystemWindows(false)
+```
+
+Below API 30 the last line becomes `SYSTEM_UI_FLAG_LAYOUT_STABLE`, `LAYOUT_FULLSCREEN` and `LAYOUT_HIDE_NAVIGATION`. The
+color, contrast and fit setters are also hooked so the app cannot undo the mode later. Apps that target Android 15 or
+newer are already edge to edge, so for them this mostly turns off the navigation bar contrast scrim. Content that ignores
+insets runs under the bars, so some apps show buttons under the clock. That is expected, and the switch is per app.
+It is not run on a device yet.
 
 ### Tap on the top edge
 
@@ -259,9 +280,9 @@ the view you tapped.
 
 ## Backup file
 
-Export saves a JSON file with the selected apps, the global settings, the hide-navigation-bar set (`fullscreen`) and the per-app
+Export saves a JSON file with the selected apps, the global settings, the hide-navigation-bar set (`fullscreen`), the edge to edge set (`edge`) and the per-app
 overrides. Import asks for confirmation, then replaces your current selection and settings. Old backups (no
-`fullscreen` array, no notification keys) still import. Example:
+`fullscreen` or `edge` array, no notification keys) still import. Example:
 
 ```json
 {
@@ -280,6 +301,7 @@ overrides. Import asks for confirmation, then replaces your current selection an
   },
   "targets": ["com.android.chrome", "com.zhiliaoapp.musically"],
   "fullscreen": ["com.zhiliaoapp.musically"],
+  "edge": ["com.android.chrome"],
   "overrides": {
     "com.example.app": { "cutout": 2, "padding": 0 }
   }
@@ -441,6 +463,7 @@ capabilities there. The Lite and Shizuku update check still reads the repository
 
 - **Hide navigation bar per app** (bonus; the notch and status bar behavior does not depend on it). Toggle on each app row
   or in its long-press dialog, filter chip "Nav hidden", badge on the row. Included in backups. Turning it on also selects the app.
+- **Edge to edge per app** (E1). Draws the app behind transparent status and navigation bars. Switch in the long-press dialog, badge "Edge" on the row, included in backups.
 - **Tap on the top edge** (T1) shows the bar like the swipe does. On by default, can be turned off.
 - **Swipe between tabs.** The pages follow the finger, the bottom pill follows the pages, and a short fling or a drag past a third of the
   width commits. Sideways scrollers (chip rows) and sliders keep their own drags.
