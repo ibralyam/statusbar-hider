@@ -399,4 +399,9 @@
     <string name="watcher_title">StatusBar Hider を実行中</string>
     <string name="watcher_text">前面のアプリを監視中</string>
     <string name="style_backend_note">Superuser、Shizuku、ADB が再起動、ログ、同期を実行します。ADB にはローカルポートで待ち受ける adbd が必要です。</string>
+    <string name="edge_force">エッジトゥエッジ</string>
+    <string name="edge_note">アプリをステータスバーとナビゲーションバーの後ろに描画し、バーを透明にします。すでにインセットに対応しているアプリは見た目が変わりません。アプリは Vector のスコープに入っている必要があります。</string>
+    <string name="tag_edge">全面</string>
+    <string name="feat7">エッジトゥエッジ</string>
+    <string name="feat7_text">アプリごとの設定です。透明なシステムバーの後ろにアプリを描画します。</string>
 </resources>

@@ -399,4 +399,9 @@
     <string name="watcher_title">StatusBar Hider работает</string>
     <string name="watcher_text">Слежение за приложением на экране</string>
     <string name="style_backend_note">Superuser, Shizuku и ADB выполняют перезапуск, журнал и синхронизацию. ADB требует, чтобы adbd слушал локальный порт.</string>
+    <string name="edge_force">Во весь экран</string>
+    <string name="edge_note">Рисует приложение под строкой состояния и панелью навигации и делает их прозрачными. Приложения, которые уже учитывают insets, выглядят так же. Приложение должно быть в области Vector.</string>
+    <string name="tag_edge">Во весь экран</string>
+    <string name="feat7">Во весь экран</string>
+    <string name="feat7_text">Для каждого приложения. Рисует приложение под прозрачными системными панелями.</string>
 </resources>

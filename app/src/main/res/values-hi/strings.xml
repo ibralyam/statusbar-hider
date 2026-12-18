@@ -399,4 +399,9 @@
     <string name="watcher_title">StatusBar Hider चल रहा है</string>
     <string name="watcher_text">सामने के ऐप पर नज़र</string>
     <string name="style_backend_note">Superuser, Shizuku और ADB रीस्टार्ट, लॉग और सिंक चलाते हैं। ADB को स्थानीय पोर्ट पर सुनता adbd चाहिए।</string>
+    <string name="edge_force">एज टू एज</string>
+    <string name="edge_note">ऐप को स्टेटस और नेविगेशन बार के पीछे बनाता है और बार को पारदर्शी करता है। जो ऐप पहले से इनसेट संभालते हैं वे वैसे ही दिखते हैं। ऐप Vector स्कोप में होना चाहिए।</string>
+    <string name="tag_edge">एज</string>
+    <string name="feat7">एज टू एज</string>
+    <string name="feat7_text">हर ऐप के लिए। ऐप को पारदर्शी सिस्टम बार के पीछे बनाता है।</string>
 </resources>
