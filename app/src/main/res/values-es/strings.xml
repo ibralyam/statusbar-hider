@@ -399,4 +399,9 @@
     <string name="watcher_title">StatusBar Hider está en marcha</string>
     <string name="watcher_text">Vigilando la app en primer plano</string>
     <string name="style_backend_note">Superuser, Shizuku y ADB ejecutan reinicio, registro y sincronización. ADB necesita adbd escuchando en un puerto local.</string>
+    <string name="edge_force">Borde a borde</string>
+    <string name="edge_note">Dibuja la app detrás de las barras de estado y de navegación, y las hace transparentes. Las apps que ya manejan los insets se ven igual. La app debe estar en el ámbito de Vector.</string>
+    <string name="tag_edge">Borde</string>
+    <string name="feat7">Borde a borde</string>
+    <string name="feat7_text">Por app. Dibuja la app detrás de barras del sistema transparentes.</string>
 </resources>

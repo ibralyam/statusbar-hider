@@ -399,4 +399,9 @@
     <string name="watcher_title">StatusBar Hider 正在运行</string>
     <string name="watcher_text">正在监视前台应用</string>
     <string name="style_backend_note">Superuser、Shizuku 和 ADB 可执行重启、日志和同步。ADB 需要 adbd 在本地端口监听。</string>
+    <string name="edge_force">边到边</string>
+    <string name="edge_note">将应用绘制到状态栏和导航栏后面,并让系统栏透明。已处理 insets 的应用外观不变。应用必须在 Vector 作用域内。</string>
+    <string name="tag_edge">边到边</string>
+    <string name="feat7">边到边</string>
+    <string name="feat7_text">按应用设置。将应用绘制在透明的系统栏后面。</string>
 </resources>

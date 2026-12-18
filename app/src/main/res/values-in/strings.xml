@@ -399,4 +399,9 @@
     <string name="watcher_title">StatusBar Hider berjalan</string>
     <string name="watcher_text">Memantau aplikasi di depan</string>
     <string name="style_backend_note">Superuser, Shizuku, dan ADB menjalankan mulai ulang, log, dan sinkron. ADB butuh adbd yang mendengarkan di port lokal.</string>
+    <string name="edge_force">Edge to edge</string>
+    <string name="edge_note">Menggambar aplikasi di belakang bilah status dan navigasi, lalu membuat bilah transparan. Aplikasi yang sudah menangani inset terlihat sama. Aplikasi harus ada di cakupan Vector.</string>
+    <string name="tag_edge">Edge</string>
+    <string name="feat7">Edge to edge</string>
+    <string name="feat7_text">Per aplikasi. Gambar aplikasi di belakang bilah sistem yang transparan.</string>
 </resources>
