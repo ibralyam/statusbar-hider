@@ -116,15 +116,15 @@ internal class AboutPage(private val s: Session) {
     }
 
     private companion object {
-        val FEAT_L = intArrayOf(R.string.feat1, R.string.feat2, R.string.feat3, R.string.feat4, R.string.feat5, R.string.feat6)
-        val FEAT_T = intArrayOf(R.string.feat1_text, R.string.feat2_text, R.string.feat3_text, R.string.feat4_text, R.string.feat5_text, R.string.feat6_text)
+        val FEAT_L = intArrayOf(R.string.feat1, R.string.feat2, R.string.feat3, R.string.feat4, R.string.feat5, R.string.feat6, R.string.feat7)
+        val FEAT_T = intArrayOf(R.string.feat1_text, R.string.feat2_text, R.string.feat3_text, R.string.feat4_text, R.string.feat5_text, R.string.feat6_text, R.string.feat7_text)
         val STEP_L = intArrayOf(R.string.step1, R.string.step2, R.string.step3, R.string.step4, R.string.step5)
         val STEP_T = intArrayOf(R.string.step1_text, R.string.step2_text, R.string.step3_text, R.string.step4_text, R.string.step5_text)
 
         const val REPO_URL = "https://github.com/ibralyam/statusbar-hider"
         const val PROFILE_URL = "https://github.com/ibralyam"
 
-        val FEATURES = (1..6).map { FEAT_L[it - 1] to FEAT_T[it - 1] }
+        val FEATURES = (1..7).map { FEAT_L[it - 1] to FEAT_T[it - 1] }
         val STEPS = (1..5).map { STEP_L[it - 1] to STEP_T[it - 1] }
 
         val LAYERS = listOf(
