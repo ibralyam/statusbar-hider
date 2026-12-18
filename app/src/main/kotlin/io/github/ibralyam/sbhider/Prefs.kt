@@ -28,6 +28,7 @@ object Prefs {
 
     /** Set<String>: target apps that are also forced into full immersive mode (no navigation bar). */
     const val KEY_FULLSCREEN = "fullscreen"
+    const val KEY_EDGE = "edge_to_edge"
 
     /** Boolean: show the status bar for a moment when a notification arrives (Android 11+). */
     const val KEY_NOTIF_REVEAL = "notif_reveal"
@@ -70,7 +71,10 @@ class Config(
     val notifCooldownMs: Long = Prefs.DEFAULT_NOTIF_COOLDOWN_S * 1000L,
     val logging: Boolean = true,
     val tapReveal: Boolean = true,
+    val edge: Set<String> = emptySet(),
 ) {
+    fun edgeFor(pkg: String): Boolean = pkg in edge && pkg in targets
+
     /** Full immersive mode only applies to apps that are also targets. */
     fun fullscreenFor(pkg: String): Boolean = pkg in fullscreen && pkg in targets
 
@@ -155,6 +159,7 @@ class Config(
                 cutoutOverrides = cutout,
                 paddingOverrides = padding,
                 fullscreen = names(Prefs.KEY_FULLSCREEN),
+                edge = names(Prefs.KEY_EDGE),
                 notifReveal = bool(Prefs.KEY_NOTIF_REVEAL, false),
                 notifIgnoreOngoing = bool(Prefs.KEY_NOTIF_IGNORE_ONGOING, true),
                 notifCooldownMs = cooldown * 1000L,
