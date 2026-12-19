@@ -29,6 +29,7 @@ object Prefs {
     /** Set<String>: target apps that are also forced into full immersive mode (no navigation bar). */
     const val KEY_FULLSCREEN = "fullscreen"
     const val KEY_EDGE = "edge_to_edge"
+    const val KEY_TRANSPARENT = "transparent_bar"
 
     /** Boolean: show the status bar for a moment when a notification arrives (Android 11+). */
     const val KEY_NOTIF_REVEAL = "notif_reveal"
@@ -72,7 +73,11 @@ class Config(
     val logging: Boolean = true,
     val tapReveal: Boolean = true,
     val edge: Set<String> = emptySet(),
+    val transparent: Set<String> = emptySet(),
 ) {
+    /** Status bar stays visible and transparent. Hiding wins when the app is also a target. */
+    fun transparentFor(pkg: String): Boolean = pkg in transparent && pkg !in targets
+
     fun edgeFor(pkg: String): Boolean = pkg in edge && pkg in targets
 
     /** Full immersive mode only applies to apps that are also targets. */
@@ -160,6 +165,7 @@ class Config(
                 paddingOverrides = padding,
                 fullscreen = names(Prefs.KEY_FULLSCREEN),
                 edge = names(Prefs.KEY_EDGE),
+                transparent = names(Prefs.KEY_TRANSPARENT),
                 notifReveal = bool(Prefs.KEY_NOTIF_REVEAL, false),
                 notifIgnoreOngoing = bool(Prefs.KEY_NOTIF_IGNORE_ONGOING, true),
                 notifCooldownMs = cooldown * 1000L,

@@ -130,6 +130,28 @@ internal class Session(
         prefs.edit().putStringSet(Prefs.KEY_FULLSCREEN, set).apply()
     }
 
+    fun isTransparent(pkg: String): Boolean =
+        pkg !in selected && pkg in (prefs.getStringSet(Prefs.KEY_TRANSPARENT, emptySet()) ?: emptySet())
+
+    /** Transparent bar replaces hiding, so turning it on deselects the app and clears its edge and fullscreen flags. */
+    fun setTransparent(pkg: String, on: Boolean) {
+        val set = HashSet(prefs.getStringSet(Prefs.KEY_TRANSPARENT, emptySet()) ?: emptySet())
+        if (!on) {
+            if (set.remove(pkg)) prefs.edit().putStringSet(Prefs.KEY_TRANSPARENT, set).apply()
+            return
+        }
+        set.add(pkg)
+        selected.remove(pkg)
+        val edge = HashSet(prefs.getStringSet(Prefs.KEY_EDGE, emptySet()) ?: emptySet()).also { it.remove(pkg) }
+        val full = HashSet(prefs.getStringSet(Prefs.KEY_FULLSCREEN, emptySet()) ?: emptySet()).also { it.remove(pkg) }
+        prefs.edit()
+            .putStringSet(Prefs.KEY_TARGETS, HashSet(selected))
+            .putStringSet(Prefs.KEY_EDGE, edge)
+            .putStringSet(Prefs.KEY_FULLSCREEN, full)
+            .putStringSet(Prefs.KEY_TRANSPARENT, set)
+            .apply()
+    }
+
     fun isEdge(pkg: String): Boolean =
         pkg in (prefs.getStringSet(Prefs.KEY_EDGE, emptySet()) ?: emptySet())
 
