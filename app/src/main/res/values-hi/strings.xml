@@ -402,6 +402,9 @@
     <string name="edge_force">एज टू एज</string>
     <string name="edge_note">ऐप को स्टेटस और नेविगेशन बार के पीछे बनाता है और बार को पारदर्शी करता है। जो ऐप पहले से इनसेट संभालते हैं वे वैसे ही दिखते हैं। ऐप Vector स्कोप में होना चाहिए।</string>
     <string name="tag_edge">एज</string>
+    <string name="edge_transparent">पारदर्शी स्टेटस बार</string>
+    <string name="edge_transparent_note">स्टेटस बार दिखता रहता है और ऐप उसके पीछे बनता है। इस ऐप के लिए छिपाने की जगह लेता है।</string>
+    <string name="tag_transparent">पारदर्शी</string>
     <string name="feat7">एज टू एज</string>
     <string name="feat7_text">हर ऐप के लिए। ऐप को पारदर्शी सिस्टम बार के पीछे बनाता है।</string>
 </resources>

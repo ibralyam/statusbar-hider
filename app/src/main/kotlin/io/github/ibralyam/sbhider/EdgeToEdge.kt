@@ -82,6 +82,22 @@ internal object EdgeToEdge {
         return insets.replaceSystemWindowInsets(insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
     }
 
+    /** Applies the mode as the activity starts, resumes and gains focus. Used when nothing is hidden. */
+    fun hookLifecycle(engine: Engine) {
+        val activity = Activity::class.java
+        var count = 0
+        if (engine.hookMethod(activity, "onPostCreate", Reflect.types(android.os.Bundle::class.java), after("Activity.onPostCreate") { apply(it.thisObject as Activity) })) count++
+        if (engine.hookMethod(activity, "onResume", Reflect.types(), after("Activity.onResume") { apply(it.thisObject as Activity) })) count++
+        if (engine.hookMethod(
+                activity,
+                "onWindowFocusChanged",
+                Reflect.types(java.lang.Boolean.TYPE),
+                after("Activity.onWindowFocusChanged") { if (it.args[0] == true) apply(it.thisObject as Activity) },
+            )
+        ) count++
+        check(count > 0) { "no Activity lifecycle method could be hooked" }
+    }
+
     /** Applies the mode to a window now. Called with the rest of the lifecycle enforcement. */
     @Suppress("DEPRECATION")
     fun apply(activity: Activity) {

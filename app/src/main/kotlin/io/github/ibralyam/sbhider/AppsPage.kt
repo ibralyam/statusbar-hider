@@ -341,6 +341,7 @@ internal class AppsPage(private val s: Session) : Page {
                 if (hasOverride(item.pkg)) tags.add(activity.getString(R.string.tag_custom))
                 if (full) tags.add(activity.getString(R.string.tag_fullscreen))
                 if (on && s.isEdge(item.pkg)) tags.add(activity.getString(R.string.tag_edge))
+                if (s.isTransparent(item.pkg)) tags.add(activity.getString(R.string.tag_transparent))
             }
             holder.sub.text = tags.joinToString(" · ")
             ui.tech(holder.sub)
@@ -453,6 +454,19 @@ internal class AppsPage(private val s: Session) : Page {
         }
         body.addView(edgeSwitch, ui.params(match, wrap, top = 16))
         body.addView(ui.label(activity.getString(R.string.edge_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 4))
+        val transparentSwitch = android.widget.Switch(activity).apply {
+            text = activity.getString(R.string.edge_transparent)
+            setTextColor(pal.text)
+            isChecked = s.isTransparent(item.pkg)
+        }
+        body.addView(transparentSwitch, ui.params(match, wrap, top = 16))
+        body.addView(ui.label(activity.getString(R.string.edge_transparent_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 4))
+        transparentSwitch.setOnCheckedChangeListener { _, checked ->
+            if (checked) {
+                edgeSwitch.isChecked = false
+                fullSwitch.isChecked = false
+            }
+        }
         if (!caps.edgeToEdge) body.removeViews(edgeStart, body.childCount - edgeStart)
 
         s.dialog()
@@ -465,6 +479,7 @@ internal class AppsPage(private val s: Session) : Page {
                 editor.apply()
                 s.setFullscreen(item.pkg, fullSwitch.isChecked)
                 s.setEdge(item.pkg, edgeSwitch.isChecked)
+                if (transparentSwitch.isChecked) s.setTransparent(item.pkg, true) else s.setTransparent(item.pkg, false)
                 adapter.notifyDataSetChanged()
                 updateCount()
                 s.notifySelection()
@@ -473,6 +488,7 @@ internal class AppsPage(private val s: Session) : Page {
                 s.prefs.edit().remove(cutoutKey).remove(paddingKey).apply()
                 s.setFullscreen(item.pkg, false)
                 s.setEdge(item.pkg, false)
+                s.setTransparent(item.pkg, false)
                 adapter.notifyDataSetChanged()
                 updateCount()
                 s.notifySelection()

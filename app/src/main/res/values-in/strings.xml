@@ -402,6 +402,9 @@
     <string name="edge_force">Edge to edge</string>
     <string name="edge_note">Menggambar aplikasi di belakang bilah status dan navigasi, lalu membuat bilah transparan. Aplikasi yang sudah menangani inset terlihat sama. Aplikasi harus ada di cakupan Vector.</string>
     <string name="tag_edge">Edge</string>
+    <string name="edge_transparent">Status bar transparan</string>
+    <string name="edge_transparent_note">Status bar tetap tampil dan aplikasi digambar di belakangnya. Menggantikan penyembunyian untuk aplikasi ini.</string>
+    <string name="tag_transparent">Transparan</string>
     <string name="feat7">Edge to edge</string>
     <string name="feat7_text">Per aplikasi. Gambar aplikasi di belakang bilah sistem yang transparan.</string>
 </resources>

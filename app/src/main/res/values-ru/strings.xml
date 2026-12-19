@@ -402,6 +402,9 @@
     <string name="edge_force">Во весь экран</string>
     <string name="edge_note">Рисует приложение под строкой состояния и панелью навигации и делает их прозрачными. Приложения, которые уже учитывают insets, выглядят так же. Приложение должно быть в области Vector.</string>
     <string name="tag_edge">Во весь экран</string>
+    <string name="edge_transparent">Прозрачная строка состояния</string>
+    <string name="edge_transparent_note">Строка состояния остаётся видимой, а приложение рисуется под ней. Заменяет скрытие для этого приложения.</string>
+    <string name="tag_transparent">Прозрачная</string>
     <string name="feat7">Во весь экран</string>
     <string name="feat7_text">Для каждого приложения. Рисует приложение под прозрачными системными панелями.</string>
 </resources>

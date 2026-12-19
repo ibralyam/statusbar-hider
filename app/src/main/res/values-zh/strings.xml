@@ -402,6 +402,9 @@
     <string name="edge_force">边到边</string>
     <string name="edge_note">将应用绘制到状态栏和导航栏后面,并让系统栏透明。已处理 insets 的应用外观不变。应用必须在 Vector 作用域内。</string>
     <string name="tag_edge">边到边</string>
+    <string name="edge_transparent">透明状态栏</string>
+    <string name="edge_transparent_note">保持状态栏可见，应用内容绘制在其后方。对此应用将取代隐藏。</string>
+    <string name="tag_transparent">透明</string>
     <string name="feat7">边到边</string>
     <string name="feat7_text">按应用设置。将应用绘制在透明的系统栏后面。</string>
 </resources>

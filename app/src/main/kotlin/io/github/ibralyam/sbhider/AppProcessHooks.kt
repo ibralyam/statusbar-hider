@@ -41,6 +41,10 @@ internal object AppProcessHooks {
     fun install(engine: Engine, pkg: String) {
         val config = engine.loadConfig()
         SbLog.enabled = config.logging
+        if (config.transparentFor(pkg)) {
+            installTransparent(engine, pkg)
+            return
+        }
         if (pkg !in config.targets) return
         if (!installed.compareAndSet(false, true)) return
 
@@ -79,6 +83,40 @@ internal object AppProcessHooks {
         }
 
         SbLog.i("$pkg api=$sdk engine=${engine.name} cutout=$forceCutout padding=$keepPadding fullscreen=$fullscreen edge=${config.edgeFor(pkg)}:$report")
+    }
+
+    /** Transparent status bar only. Nothing is hidden. The app is drawn behind the visible bars. */
+    private fun installTransparent(engine: Engine, pkg: String) {
+        if (!installed.compareAndSet(false, true)) return
+        val report = StringBuilder()
+        fun step(name: String, block: () -> Unit) {
+            try {
+                block()
+                report.append(" +").append(name)
+            } catch (t: Throwable) {
+                report.append(" -").append(name)
+                SbLog.e("$name@$pkg", t)
+            }
+        }
+        step("layoutParams") { hookCutoutOnly(engine) }
+        step("edgeToEdge") { EdgeToEdge.install(engine) }
+        step("lifecycle") { EdgeToEdge.hookLifecycle(engine) }
+        SbLog.i("$pkg api=${Build.VERSION.SDK_INT} engine=${engine.name} transparent=true:$report")
+    }
+
+    private fun hookCutoutOnly(engine: Engine) {
+        if (Build.VERSION.SDK_INT < API_P) return
+        val count = engine.hookAll(
+            Class.forName("android.view.ViewRootImpl"),
+            "setLayoutParams",
+            before("ViewRootImpl.setLayoutParams") { call ->
+                val params = call.args.getOrNull(0) as? WindowManager.LayoutParams ?: return@before
+                if (params.type != TYPE_BASE_APPLICATION) return@before
+                params.layoutInDisplayCutoutMode =
+                    if (Build.VERSION.SDK_INT >= API_R) CUTOUT_ALWAYS else CUTOUT_SHORT_EDGES
+            },
+        )
+        check(count > 0) { "ViewRootImpl.setLayoutParams not found" }
     }
 
     /**

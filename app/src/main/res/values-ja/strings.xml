@@ -402,6 +402,9 @@
     <string name="edge_force">エッジトゥエッジ</string>
     <string name="edge_note">アプリをステータスバーとナビゲーションバーの後ろに描画し、バーを透明にします。すでにインセットに対応しているアプリは見た目が変わりません。アプリは Vector のスコープに入っている必要があります。</string>
     <string name="tag_edge">全面</string>
+    <string name="edge_transparent">透明なステータスバー</string>
+    <string name="edge_transparent_note">ステータスバーを表示したまま、アプリをその背後に描画します。このアプリでは非表示の代わりになります。</string>
+    <string name="tag_transparent">透明</string>
     <string name="feat7">エッジトゥエッジ</string>
     <string name="feat7_text">アプリごとの設定です。透明なシステムバーの後ろにアプリを描画します。</string>
 </resources>

@@ -402,6 +402,9 @@
     <string name="edge_force">حافة إلى حافة</string>
     <string name="edge_note">يرسم التطبيق خلف شريطي الحالة والتنقل ويجعل الشريطين شفافين. التطبيقات التي تعالج الإزاحات تبدو كما هي. يجب أن يكون التطبيق ضمن نطاق Vector.</string>
     <string name="tag_edge">حافة</string>
+    <string name="edge_transparent">شريط حالة شفاف</string>
+    <string name="edge_transparent_note">يبقي شريط الحالة ظاهرًا ويرسم التطبيق خلفه. يحل محل الإخفاء لهذا التطبيق.</string>
+    <string name="tag_transparent">شفاف</string>
     <string name="feat7">حافة إلى حافة</string>
     <string name="feat7_text">لكل تطبيق. يرسم التطبيق خلف أشرطة نظام شفافة.</string>
 </resources>

@@ -402,6 +402,9 @@
     <string name="edge_force">Edge to edge</string>
     <string name="edge_note">Draws the app behind the status and navigation bars, and makes the bars transparent. Apps that already handle insets look the same. The app must be in Vector scope.</string>
     <string name="tag_edge">Edge</string>
+    <string name="edge_transparent">Transparent status bar</string>
+    <string name="edge_transparent_note">Keeps the status bar visible and draws the app behind it. Replaces hiding for this app.</string>
+    <string name="tag_transparent">Transparent</string>
     <string name="feat7">Edge to edge</string>
     <string name="feat7_text">Per app. Draw the app behind transparent system bars.</string>
 </resources>

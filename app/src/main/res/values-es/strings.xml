@@ -402,6 +402,9 @@
     <string name="edge_force">Borde a borde</string>
     <string name="edge_note">Dibuja la app detrás de las barras de estado y de navegación, y las hace transparentes. Las apps que ya manejan los insets se ven igual. La app debe estar en el ámbito de Vector.</string>
     <string name="tag_edge">Borde</string>
+    <string name="edge_transparent">Barra de estado transparente</string>
+    <string name="edge_transparent_note">Mantiene visible la barra de estado y dibuja la app detrás. Sustituye la ocultación para esta app.</string>
+    <string name="tag_transparent">Transparente</string>
     <string name="feat7">Borde a borde</string>
     <string name="feat7_text">Por app. Dibuja la app detrás de barras del sistema transparentes.</string>
 </resources>
