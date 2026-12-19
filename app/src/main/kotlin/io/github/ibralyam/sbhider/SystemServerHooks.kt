@@ -99,7 +99,7 @@ internal object SystemServerHooks {
         val config = config(engine)
         if (!config.systemWatchdog) return
         val pkg = focusedPackage(policy) ?: return
-        if (pkg !in config.targets) return
+        if (!config.hides(pkg)) return
         val lock = lockOf(policy) ?: return
 
         val task = Runnable { fire(engine, policy, hide, lock) }
@@ -109,11 +109,11 @@ internal object SystemServerHooks {
 
     private fun fire(engine: Engine, policy: Any, hide: Method, lock: Any) {
         try {
-            val targets = config(engine).targets
+            val current = config(engine)
             synchronized(lock) {
                 if (!isTransientShowing(policy)) return
                 val pkg = focusedPackage(policy) ?: return
-                if (pkg !in targets) return
+                if (!current.hides(pkg)) return
                 hide.invoke(policy)
             }
         } catch (t: Throwable) {

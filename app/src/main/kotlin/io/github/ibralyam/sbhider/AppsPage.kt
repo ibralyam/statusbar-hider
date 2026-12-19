@@ -341,7 +341,7 @@ internal class AppsPage(private val s: Session) : Page {
                 if (hasOverride(item.pkg)) tags.add(activity.getString(R.string.tag_custom))
                 if (full) tags.add(activity.getString(R.string.tag_fullscreen))
                 if (on && s.isEdge(item.pkg)) tags.add(activity.getString(R.string.tag_edge))
-                if (s.isTransparent(item.pkg)) tags.add(activity.getString(R.string.tag_transparent))
+                if (on && s.isTransparent(item.pkg)) tags.add(activity.getString(R.string.tag_transparent))
             }
             holder.sub.text = tags.joinToString(" · ")
             ui.tech(holder.sub)
@@ -457,7 +457,7 @@ internal class AppsPage(private val s: Session) : Page {
         val transparentSwitch = android.widget.Switch(activity).apply {
             text = activity.getString(R.string.edge_transparent)
             setTextColor(pal.text)
-            isChecked = s.isTransparent(item.pkg)
+            isChecked = s.isTransparent(item.pkg) && item.pkg in s.selected
         }
         body.addView(transparentSwitch, ui.params(match, wrap, top = 16))
         body.addView(ui.label(activity.getString(R.string.edge_transparent_note), 12f, pal.textDim), ui.params(wrap, wrap, top = 4))
@@ -479,7 +479,7 @@ internal class AppsPage(private val s: Session) : Page {
                 editor.apply()
                 s.setFullscreen(item.pkg, fullSwitch.isChecked)
                 s.setEdge(item.pkg, edgeSwitch.isChecked)
-                if (transparentSwitch.isChecked) s.setTransparent(item.pkg, true) else s.setTransparent(item.pkg, false)
+                s.setTransparent(item.pkg, transparentSwitch.isChecked)
                 adapter.notifyDataSetChanged()
                 updateCount()
                 s.notifySelection()

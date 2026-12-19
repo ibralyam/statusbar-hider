@@ -75,8 +75,11 @@ class Config(
     val edge: Set<String> = emptySet(),
     val transparent: Set<String> = emptySet(),
 ) {
-    /** Status bar stays visible and transparent. Hiding wins when the app is also a target. */
-    fun transparentFor(pkg: String): Boolean = pkg in transparent && pkg !in targets
+    /** Selected app whose status bar stays visible and transparent instead of hidden. */
+    fun transparentFor(pkg: String): Boolean = pkg in transparent && pkg in targets
+
+    /** Selected app whose status bar is hidden. */
+    fun hides(pkg: String): Boolean = pkg in targets && pkg !in transparent
 
     fun edgeFor(pkg: String): Boolean = pkg in edge && pkg in targets
 

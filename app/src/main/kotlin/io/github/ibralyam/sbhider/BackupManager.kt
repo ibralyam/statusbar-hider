@@ -33,7 +33,7 @@ internal object BackupManager {
 
         root.put("targets", JSONArray(config.targets.sorted()))
         root.put("fullscreen", JSONArray(config.fullscreen.filter { it in config.targets }.sorted()))
-        root.put("transparent", JSONArray(config.transparent.filter { it !in config.targets }.sorted()))
+        root.put("transparent", JSONArray(config.transparent.filter { it in config.targets }.sorted()))
         root.put("edge", JSONArray(config.edge.filter { it in config.targets }.sorted()))
 
         val overrides = JSONObject()
@@ -97,7 +97,7 @@ internal object BackupManager {
             for (i in 0 until transparentArray.length()) {
                 if (transparentArray.isNull(i)) continue
                 val name = transparentArray.optString(i, "")
-                if (PACKAGE_NAME.matches(name) && name !in targets) transparent.add(name)
+                if (name in targets) transparent.add(name)
             }
         }
 
