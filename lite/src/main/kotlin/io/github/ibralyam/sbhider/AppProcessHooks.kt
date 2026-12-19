@@ -60,7 +60,7 @@ internal object AppProcessHooks {
             }
         }
 
-        step("layoutParams") { hookLayoutParams(engine, forceCutout) }
+        step("layoutParams") { hookLayoutParams(engine, forceCutout || config.edgeFor(pkg)) }
         if (sdk >= API_R) {
             step("insetsShow") { InsetsHooks.hookShow(engine, fullscreen) }
             step("behavior") { InsetsHooks.hookBehavior(engine) }
@@ -74,7 +74,7 @@ internal object AppProcessHooks {
         if (sdk >= API_R && config.notifReveal) {
             step("notifReveal") { NotifReveal.install(engine, fullscreen) }
         }
-        if (sdk >= API_R && keepPadding) {
+        if (sdk >= API_R && keepPadding && !config.edgeFor(pkg)) {
             step("cutoutPadding") { InsetsHooks.hookCutoutPadding(engine) }
         }
 

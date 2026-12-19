@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Build
 import android.view.View
 import android.view.Window
+import android.view.WindowInsets
 
 /**
  * E1. Per app edge to edge: the app is laid out behind the status and navigation bars, and the bars
@@ -44,6 +45,41 @@ internal object EdgeToEdge {
             count += engine.hookAll(cls, "setStatusBarContrastEnforced", before("Window.setStatusBarContrastEnforced") { it.args[0] = false })
         }
         check(count > 0) { "no Window bar setter could be hooked" }
+        hookInsets(engine)
+    }
+
+    /**
+     * Apps that draw their own black spacer read the top inset and pad by it. With the bars hidden
+     * the cutout inset is still reported, so the black strip stays. Strip the top status bar and cutout
+     * values before the view tree sees them, so the content really runs under the camera hole.
+     */
+    private fun hookInsets(engine: Engine) {
+        val hooked = engine.hookMethod(
+            View::class.java,
+            "dispatchApplyWindowInsets",
+            Reflect.types(WindowInsets::class.java),
+            before("View.dispatchApplyWindowInsets") { call ->
+                val insets = call.args.getOrNull(0) as? WindowInsets ?: return@before
+                call.args[0] = stripTop(insets)
+            },
+        )
+        check(hooked) { "View.dispatchApplyWindowInsets not found" }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun stripTop(insets: WindowInsets): WindowInsets {
+        if (Build.VERSION.SDK_INT >= API_R) {
+            val top = insets.getInsets(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top
+            if (top == 0 && insets.displayCutout == null) return insets
+            val none = android.graphics.Insets.NONE
+            val builder = WindowInsets.Builder(insets)
+            builder.setInsets(WindowInsets.Type.statusBars(), none)
+            builder.setInsetsIgnoringVisibility(WindowInsets.Type.statusBars(), none)
+            builder.setDisplayCutout(null)
+            return builder.build()
+        }
+        if (insets.systemWindowInsetTop == 0) return insets
+        return insets.replaceSystemWindowInsets(insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
     }
 
     /** Applies the mode to a window now. Called with the rest of the lifecycle enforcement. */
