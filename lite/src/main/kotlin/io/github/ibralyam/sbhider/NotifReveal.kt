@@ -80,7 +80,7 @@ internal object NotifHooks {
             lastAt = now
         }
         val context = call.thisObject?.let { Reflect.getField(it, "mContext") } as? Context ?: return
-        val targets = config.targets.toList()
+        val targets = config.targets.filter { config.hides(it) }
         val ms = config.autohideMs
         worker.post {
             for (pkg in targets) {

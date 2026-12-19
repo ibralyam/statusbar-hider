@@ -139,7 +139,7 @@ internal class CommandEngine(
 
     override fun onForeground(pkg: String?, config: Config): ExecResult {
         val s = strategy ?: return ExecResult.unavailable("No command works on API $sdk")
-        if (pkg != null && pkg in config.targets) {
+        if (pkg != null && config.hides(pkg)) {
             if (state.dirty && state.applied == pkg) return ExecResult(true, 0, "")
             val original = if (state.dirty) state.original else s.read(exec)
             val result = s.enter(exec, pkg)

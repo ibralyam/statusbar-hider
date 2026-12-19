@@ -106,7 +106,10 @@ internal class Session(
         val trimmed = fullscreen.filter { it in selected }.toSet()
         val edge = HashSet(prefs.getStringSet(Prefs.KEY_EDGE, emptySet()) ?: emptySet())
         val edgeTrimmed = edge.filter { it in selected }.toSet()
+        val transparent = HashSet(prefs.getStringSet(Prefs.KEY_TRANSPARENT, emptySet()) ?: emptySet())
+        val transparentTrimmed = transparent.filter { it in selected }.toSet()
         val editor = prefs.edit().putStringSet(Prefs.KEY_TARGETS, HashSet(selected))
+        if (transparentTrimmed.size != transparent.size) editor.putStringSet(Prefs.KEY_TRANSPARENT, transparentTrimmed)
         if (trimmed.size != fullscreen.size) editor.putStringSet(Prefs.KEY_FULLSCREEN, trimmed)
         if (edgeTrimmed.size != edge.size) editor.putStringSet(Prefs.KEY_EDGE, edgeTrimmed)
         editor.apply()
@@ -131,9 +134,9 @@ internal class Session(
     }
 
     fun isTransparent(pkg: String): Boolean =
-        pkg !in selected && pkg in (prefs.getStringSet(Prefs.KEY_TRANSPARENT, emptySet()) ?: emptySet())
+        pkg in (prefs.getStringSet(Prefs.KEY_TRANSPARENT, emptySet()) ?: emptySet())
 
-    /** Transparent bar replaces hiding, so turning it on deselects the app and clears its edge and fullscreen flags. */
+    /** Turns the transparent bar on or off for an app. Turning it on also selects the app and clears its edge and fullscreen flags. */
     fun setTransparent(pkg: String, on: Boolean) {
         val set = HashSet(prefs.getStringSet(Prefs.KEY_TRANSPARENT, emptySet()) ?: emptySet())
         if (!on) {
@@ -141,7 +144,7 @@ internal class Session(
             return
         }
         set.add(pkg)
-        selected.remove(pkg)
+        selected.add(pkg)
         val edge = HashSet(prefs.getStringSet(Prefs.KEY_EDGE, emptySet()) ?: emptySet()).also { it.remove(pkg) }
         val full = HashSet(prefs.getStringSet(Prefs.KEY_FULLSCREEN, emptySet()) ?: emptySet()).also { it.remove(pkg) }
         prefs.edit()
