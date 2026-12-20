@@ -99,7 +99,8 @@ internal object SbLog {
     fun i(message: String) {
         if (!enabled) return
         val engine = sink
-        if (engine != null) engine.log("[$TAG] $message") else Log.i(TAG, message)
+        Log.i(TAG, message)
+        if (engine != null) engine.log("[$TAG] $message")
     }
 
     /** Logs an error once per tag so logcat does not flood. */
@@ -107,7 +108,8 @@ internal object SbLog {
         if (!enabled || !seen.add(tag)) return
         val text = "$tag failed: $t"
         val engine = sink
-        if (engine != null) engine.log("[$TAG] $text") else Log.e(TAG, text)
+        Log.e(TAG, text)
+        if (engine != null) engine.log("[$TAG] $text")
     }
 }
 

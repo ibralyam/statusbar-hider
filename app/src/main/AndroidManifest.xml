@@ -28,6 +28,14 @@
             android:name="xposedscope"
             android:resource="@array/xposed_scope" />
 
+        <receiver
+            android:name=".HeartbeatReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.ibralyam.sbhider.HEARTBEAT" />
+            </intent-filter>
+        </receiver>
+
         <!-- No launcher filter here. The three aliases below own it. -->
         <activity
             android:name=".MainActivity"
