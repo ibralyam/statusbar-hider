@@ -130,7 +130,7 @@ internal class Controller(private val context: Context, private val uiPrefs: UiP
         val result = executor.run(LogReport.SCRIPT, EXEC_GRANT_TIMEOUT_MS)
         // A refused or timed-out su still prints something, so only a finished run with both parts counts.
         val raw = if (result.unavailable || !result.ok || !result.output.contains("##LOGCAT")) null else result.output
-        return LogReport.build(header, raw, ::ownLog, executor.mode.id)
+        return LogReport.build(header + "\n\n" + Heartbeat.report(context), raw, ::ownLog, executor.mode.id)
     }
 
     /** Empties logcat and the framework's log files. Needs the root backend. */

@@ -41,8 +41,13 @@ internal object AppProcessHooks {
     fun install(engine: Engine, pkg: String) {
         val config = engine.loadConfig()
         SbLog.enabled = config.logging
+        if (config.targets.isEmpty()) {
+            Heartbeat.line = "$pkg api=${Build.VERSION.SDK_INT} settings=EMPTY (the hooks could not read the module settings)"
+            Heartbeat.hook(engine)
+            return
+        }
         if (config.transparentFor(pkg)) {
-            installTransparent(engine, pkg)
+            installTransparent(engine, pkg, config)
             return
         }
         if (pkg !in config.targets) return
@@ -82,11 +87,14 @@ internal object AppProcessHooks {
             step("cutoutPadding") { InsetsHooks.hookCutoutPadding(engine) }
         }
 
-        SbLog.i("$pkg api=$sdk engine=${engine.name} cutout=$forceCutout padding=$keepPadding fullscreen=$fullscreen edge=${config.edgeFor(pkg)}:$report")
+        val text = "$pkg api=$sdk engine=${engine.name} cutout=$forceCutout padding=$keepPadding fullscreen=$fullscreen edge=${config.edgeFor(pkg)} targets=${config.targets.size}:$report"
+        SbLog.i(text)
+        Heartbeat.line = text
+        Heartbeat.hook(engine)
     }
 
     /** Transparent status bar only. Nothing is hidden. The app is drawn behind the visible bars. */
-    private fun installTransparent(engine: Engine, pkg: String) {
+    private fun installTransparent(engine: Engine, pkg: String, config: Config) {
         if (!installed.compareAndSet(false, true)) return
         val report = StringBuilder()
         fun step(name: String, block: () -> Unit) {
@@ -101,7 +109,10 @@ internal object AppProcessHooks {
         step("layoutParams") { hookCutoutOnly(engine) }
         step("edgeToEdge") { EdgeToEdge.install(engine) }
         step("lifecycle") { EdgeToEdge.hookLifecycle(engine) }
-        SbLog.i("$pkg api=${Build.VERSION.SDK_INT} engine=${engine.name} transparent=true:$report")
+        val text = "$pkg api=${Build.VERSION.SDK_INT} engine=${engine.name} transparent=true targets=${config.targets.size}:$report"
+        SbLog.i(text)
+        Heartbeat.line = text
+        Heartbeat.hook(engine)
     }
 
     private fun hookCutoutOnly(engine: Engine) {
