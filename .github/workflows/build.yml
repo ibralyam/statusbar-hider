@@ -8,6 +8,8 @@ on:
         description: "Include the modern libxposed entry point (true/false)"
         required: false
         default: "false"
+permissions:
+  contents: write   # rolling 'latest' release
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -28,3 +30,12 @@ jobs:
         with:
           name: StatusBarHider-debug
           path: app/build/outputs/apk/debug/*.apk
+      - name: Update rolling latest release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk StatusBarHider-debug.apk
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest StatusBarHider-debug.apk --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Latest build (${GITHUB_SHA::7})" --notes "Automatic debug build of main at $GITHUB_SHA."
