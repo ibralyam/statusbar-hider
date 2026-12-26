@@ -39,3 +39,12 @@ jobs:
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest StatusBarHider-debug.apk --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Latest build (${GITHUB_SHA::7})" --notes "Automatic debug build of main at $GITHUB_SHA."
+      - name: Publish versioned release (next minor)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/tags?per_page=100" --paginate --jq '.[].name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
+          IFS=. read -r a b c <<< "${last:-v0.0.0}"; a=${a#v}
+          tag="v$a.$((b+1)).0"
+          gh release create "$tag" StatusBarHider-debug.apk --target "$GITHUB_SHA" --title "$tag" --generate-notes
